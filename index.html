@@ -1,196 +1,899 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8">
+<html lang="es">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Contador Argentino: simulador de estudio contable</title>
+<title>Contador Argentino: Simulador de Estudio Contable</title>
 <style>
-:root{--bg:#e6edf0;--card:#fbfcfc;--ink:#14232b;--mut:#5b6b73;--acc:#0f5c7a;--ok:#1b7f4c;--bad:#c0392b;--gold:#b87a10;--line:#cfdbe0}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17262e;--ink:#e9f1f4;--mut:#93a8b2;--acc:#5bb8dc;--ok:#52c98b;--bad:#ff8c7d;--gold:#f0b24a;--line:#2a3f4a}}
+:root{
+  --bg:#e6edf0;--card:#fbfcfc;--ink:#14232b;--mut:#5b6b73;
+  --acc:#0f5c7a;--acc2:#197ba1;--ok:#1b7f4c;--bad:#c0392b;--gold:#b87a10;--line:#cfdbe0;--paper:#fffdf7
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0d171c;--card:#15242c;--ink:#e9f1f4;--mut:#93a8b2;
+    --acc:#4eb3db;--acc2:#3598bf;--ok:#52c98b;--bad:#ff8c7d;--gold:#f0b24a;--line:#273b46;--paper:#1e2d35
+  }
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
-.w{max-width:860px;margin:0 auto;padding:12px}
-h1,h2,h3{font-family:"Iowan Old Style",Georgia,serif;margin:.2em 0}
-.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}
-.st{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-.st small{color:var(--mut);display:block}.st b{font-size:1.1em}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
-.desk{display:flex;gap:12px;align-items:flex-start}
-.av{font-size:3.2em;line-height:1}
-.say{background:var(--bg);border-radius:10px;padding:8px 12px;flex:1}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+.w{max-width:920px;margin:0 auto;padding:12px}
+h1,h2,h3,h4{font-family:"Iowan Old Style",Georgia,serif;margin:.2em 0}
+.top-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.st small{color:var(--mut);display:block;font-size:.8em}.st b{font-size:1.08em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px;margin-bottom:12px}
+
+/* Escenario visual del estudio */
+.studio{
+  background:linear-gradient(180deg,rgba(15,92,122,.12),rgba(15,92,122,.03));
+  border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px
+}
+.studio-info{flex:1;min-width:220px}
+.studio-items{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.badge{background:var(--card);border:1px solid var(--line);padding:4px 9px;border-radius:20px;font-size:.85em;display:inline-flex;align-items:center;gap:5px}
+.sig-preview{background:var(--paper);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;text-align:center}
+.sig-preview img{max-height:42px;display:block;margin:0 auto}
+.sig-preview small{font-size:.75em;color:var(--mut)}
+
+/* Cliente y documento */
+.desk{display:flex;gap:12px;align-items:flex-start;margin:10px 0}
+.av{font-size:3em;line-height:1;background:var(--bg);padding:8px;border-radius:12px;border:1px solid var(--line)}
+.say{background:var(--bg);border-radius:10px;padding:10px 14px;flex:1;border-left:4px solid var(--acc)}
+.doc-paper{
+  background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px;margin:10px 0;
+  box-shadow:0 2px 6px rgba(0,0,0,.06);position:relative
+}
+.doc-header{border-bottom:2px solid var(--line);padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between;font-size:.85em;color:var(--mut)}
+.stamp-area{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:flex-end;align-items:center;gap:14px}
+.stamp-box{border:2px solid var(--acc);color:var(--acc);padding:4px 10px;border-radius:4px;font-size:.78em;font-weight:700;text-transform:uppercase;transform:rotate(-2deg);text-align:center}
+
+/* Formularios y botones */
 label{display:block;margin:10px 0;font-weight:600}
-select,input{display:block;width:100%;margin-top:4px;padding:9px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
-button{font:inherit;font-weight:600;padding:10px 16px;border:0;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer;margin:4px 4px 4px 0}
+select,input[type="number"],input[type="text"]{
+  display:block;width:100%;margin-top:4px;padding:9px;font:inherit;color:var(--ink);
+  background:var(--bg);border:1px solid var(--line);border-radius:6px
+}
+button{
+  font:inherit;font-weight:600;padding:9px 15px;border:0;border-radius:8px;
+  background:var(--acc);color:#fff;cursor:pointer;margin:4px 4px 4px 0;transition:opacity .15s
+}
+button:hover:not(:disabled){opacity:.9}
 button.s{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+button.ok{background:var(--ok)}
+button.gold{background:var(--gold);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-table{border-collapse:collapse;width:100%;font-size:.93em}
-td,th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left}
+
+/* Canvas de firma */
+canvas.sig-pad{
+  background:#fff;border:2px dashed var(--acc);border-radius:8px;
+  cursor:crosshair;touch-action:none;display:block;max-width:100%
+}
+
+/* Tablas y listas */
+table{border-collapse:collapse;width:100%;font-size:.92em;margin:6px 0}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 td.r,th.r{text-align:right}
+tr.tot td{border-top:2px solid var(--ink);font-weight:700}
 .ch{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.ch span{background:var(--bg);padding:2px 8px;border-radius:6px;font-size:.88em}
-.fb{border-left:5px solid var(--ok);padding:8px 12px;background:var(--bg);border-radius:6px;margin-top:10px}
+.ch span{background:var(--bg);border:1px solid var(--line);padding:3px 8px;border-radius:6px;font-size:.86em}
+.fb{border-left:5px solid var(--ok);padding:10px 14px;background:var(--bg);border-radius:6px;margin-top:12px}
 .fb.n{border-color:var(--bad)}
-.hint{color:var(--gold);font-weight:600}
-.pos{color:var(--ok)}.neg{color:var(--bad)}
-.shop{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.event-banner{background:rgba(184,122,16,.15);border:1px solid var(--gold);padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:.92em}
+.hint{color:var(--gold);font-weight:600;font-size:.92em}
+.pos{color:var(--ok);font-weight:600}.neg{color:var(--bad);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.shop-row{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.bill-row{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--bg);padding:8px 12px;border-radius:8px;margin-bottom:6px;border-left:4px solid var(--gold)}
+.bill-row.paid{border-left-color:var(--ok);opacity:.75}
 details{margin:8px 0}summary{cursor:pointer;font-weight:600}
-@media(max-width:520px){.desk{flex-direction:column}}
-</style></head><body><div class="w">
-<h1>Contador Argentino</h1>
-<div class="bar" id="bar"></div>
-<div id="main"></div>
-<details class="card"><summary>Guía rápida de contabilidad</summary>
-<p><b>Ecuación básica:</b> Activo = Pasivo + Patrimonio Neto.</p>
-<p><b>Debe / Haber:</b> el Activo y los Gastos aumentan por el Debe. El Pasivo, el Patrimonio Neto y los Ingresos aumentan por el Haber. Todo asiento cumple Debe = Haber.</p>
-<p><b>IVA (21%):</b> a pagar = IVA débito fiscal (ventas) − IVA crédito fiscal (compras).</p>
-<p><b>Monotributo:</b> se mira el total facturado de los últimos 12 meses. Servicios llegan hasta la categoría H. Venta de bienes llega hasta la K.</p></details>
-<details class="card"><summary>Tabla de topes de Monotributo (valores de referencia)</summary>
-<div id="topes"></div>
-<p class="hint">Son valores de referencia y se actualizan por semestre. Para la práctica real, usá la tabla vigente de ARCA. Podés editarlos en la constante TOP al inicio del código.</p></details>
-<p><button class="s" onclick="reset()">Reiniciar partida</button></p>
+.footer-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;font-size:.88em;color:var(--mut);margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.footer-links a{color:var(--acc);text-decoration:none;font-weight:600}
+@media(max-width:640px){.desk,.grid2{grid-template-columns:1fr;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top-head">
+    <h1>Contador Argentino</h1>
+    <div>
+      <button class="s" onclick="openSigModal()">✍️ Mi Firma</button>
+      <button class="s" onclick="reset()">Reiniciar</button>
+    </div>
+  </div>
+
+  <div class="bar" id="bar"></div>
+  <div id="studio-view"></div>
+  <div id="main"></div>
+
+  <details class="card">
+    <summary>📘 Guía rápida de contabilidad y liquidación</summary>
+    <p><b>Ecuación patrimonial:</b> Activo = Pasivo + Patrimonio Neto.</p>
+    <p><b>Partida doble (Debe / Haber):</b> El Activo y los Gastos aumentan por el Debe. El Pasivo, el Patrimonio Neto y los Ingresos aumentan por el Haber. En todo asiento: <b>Total Debe = Total Haber</b>.</p>
+    <p><b>IVA (21%):</b> Saldo a pagar = IVA Débito Fiscal (ventas) − IVA Crédito Fiscal (compras) − Saldo a favor técnico anterior.</p>
+    <p><b>Sueldos (Cargas sociales empleado):</b> Sobre el sueldo bruto se retiene el 17% (11% Jubilación + 3% Ley 19.032 PAMI + 3% Obra Social). Neto = Bruto × 0,83.</p>
+    <p><b>Monotributo:</b> Se suman los ingresos brutos de los últimos 12 meses. Servicios llegan hasta la categoría H; venta de bienes hasta la K.</p>
+  </details>
+
+  <details class="card">
+    <summary>📊 Tabla de topes de Monotributo (editable con valores ARCA)</summary>
+    <div id="topes"></div>
+    <p class="hint">Valores de referencia anual. Podés actualizarlos en la constante TOP al inicio del código según la escala vigente de ARCA.</p>
+  </details>
+
+  <div class="footer-links" id="footer-links"></div>
 </div>
+
 <script>
-const $=s=>document.querySelector(s);
-const M=n=>'$'+Math.round(n).toLocaleString('es-AR');
-const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-const P=a=>a[R(0,a.length-1)];
-const SH=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
-/* ACTUALIZAR CON VALORES OFICIALES DE ARCA (en millones de pesos por año) */
-const TOP=[['A',8.99],['B',13.18],['C',18.47],['D',22.93],['E',26.98],['F',33.81],['G',40.43],['H',61.34],['I',68.66],['J',78.63],['K',94.81]];
-const FIJOS=[['Alquiler',12000],['Luz',3000],['Internet',2500]];
-const UP=[
-{id:'pc',n:'💻 PC rápida',p:60000,d:'+15% en honorarios'},
-{id:'imp',n:'🖨️ Impresora',p:40000,d:'+10% en honorarios'},
-{id:'pas',n:'🧑‍🎓 Pasante',p:120000,d:'+1 cliente por día'},
-{id:'cur',n:'📚 Curso de actualización',p:50000,d:'Te muestra una pista en cada trámite'},
-{id:'car',n:'🪧 Cartel en la calle',p:30000,d:'+3 de reputación por día'}];
-const MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-const NOM=[['👩','Marta'],['👴','Don Raúl'],['👩‍🦰','Lucía'],['👨','Tomás'],['🧔','Carlos'],['👵','Nené'],['👨‍🦳','Jorge'],['🧑','Sofía']];
-const ACC=['Caja','Banco c/c','Mercaderías','Deudores por ventas','Proveedores','Capital','Ventas','Alquileres (gasto)','Sueldos (gasto)'];
-const OPS=[
-['Compró mercadería por $50.000 y la pagó en efectivo','Mercaderías','Caja','La mercadería (Activo) aumenta: va al Debe. La Caja (Activo) disminuye: va al Haber.'],
-['Vendió mercadería por $80.000 y le pagan en 30 días','Deudores por ventas','Ventas','Nace un derecho de cobro (Activo, Debe) y un ingreso (Haber).'],
-['Pagó el alquiler del local: $30.000 en efectivo','Alquileres (gasto)','Caja','El gasto va al Debe. Sale plata de la Caja, por eso se acredita (Haber).'],
-['Cobró en efectivo una factura pendiente de $40.000','Caja','Deudores por ventas','Entra plata (Caja, Debe) y se cancela el derecho de cobro (Haber).'],
-['Compró mercadería por $60.000 a pagar en 30 días','Mercaderías','Proveedores','Aumenta el Activo (Debe) y nace una deuda con el proveedor: Pasivo (Haber).'],
-['El dueño puso $100.000 en efectivo para arrancar el negocio','Caja','Capital','Entra plata (Debe) y aumenta el Patrimonio Neto (Haber).'],
-['Pagó $20.000 en efectivo a un proveedor que le fiaba','Proveedores','Caja','Baja una deuda (el Pasivo se debita) y sale plata de la Caja (Haber).']];
-const TY=['Activo','Pasivo','Patrimonio Neto','Resultado (ingreso o gasto)'];
-const CL=[['Caja',0],['Mercaderías',0],['Deudores por ventas',0],['Rodados',0],['Proveedores',1],['Sueldos a pagar',1],['Préstamos bancarios',1],['Capital',2],['Resultados acumulados',2],['Ventas',3],['Alquileres (gasto)',3]];
-const ETI=['Te pide facturas de compra falsas para "bajar" Ganancias.','Quiere que no declares parte de sus ventas porque "total, nadie se entera".','Te pide que firmes su balance sin revisarlo porque tiene apuro.'];
-const TA=['Mercaderías','Caja'];
+/* ==========================================================================
+   CONFIGURACIÓN EDITABLE (ESCALAS ARCA Y LINKS DE MONETIZACIÓN / CONTACTO)
+   ========================================================================== */
+const TOP = [
+  ['A', 8.99], ['B', 13.18], ['C', 18.47], ['D', 22.93],
+  ['E', 26.98], ['F', 33.81], ['G', 40.43], ['H', 61.34],
+  ['I', 68.66], ['J', 78.63], ['K', 94.81]
+];
 
-/* ---------- estado ---------- */
-let S,D;
-function fresh(){return{day:1,cash:50000,rep:60,xp:0,up:[],over:''}}
-function load(){try{S=JSON.parse(localStorage.getItem('contador-ar'))}catch(e){}if(!S)S=fresh()}
-function save(){try{localStorage.setItem('contador-ar',JSON.stringify(S))}catch(e){}}
-function reset(){S=fresh();save();start()}
-const has=id=>S.up.includes(id);
-const mult=()=>1+(has('pc')?.15:0)+(has('imp')?.10:0);
-const lvl=()=>S.xp<50?'Estudiante':S.xp<150?'Pasante':S.xp<300?'Contador junior':S.xp<600?'Contador matriculado':'Contador senior';
-function bar(){$('#bar').innerHTML=`<div class="st"><small>Día</small><b>${S.day}</b></div><div class="st"><small>Caja</small><b class="${S.cash<0?'neg':''}">${M(S.cash)}</b></div><div class="st"><small>Reputación</small><b>${S.rep}/100</b></div><div class="st"><small>Nivel</small><b>${lvl()}</b></div>`}
-$('#topes').innerHTML='<table><tr><th>Categoría</th><th class="r">Ingresos brutos anuales hasta</th></tr>'+TOP.map(t=>`<tr><td>${t[0]}${t[0]=='H'?' (tope servicios)':''}${t[0]=='K'?' (tope bienes)':''}</td><td class="r">${M(t[1]*1e6)}</td></tr>`).join('')+'</table>';
+// Pegá acá tus links reales cuando quieras activar contacto o aportes
+const LINKS = {
+  estudio: 'https://wa.me/5492281590674?text=Hola%20Jerem%C3%ADas,%20vengo%20del%20Simulador%20de%20Contador%20y%20queria%20hacerte%20una%20consulta',
+  sistema: 'https://librodegestion.com.ar',
+  cafecito: '' // Ej: 'https://cafecito.app/tuusuario'
+};
 
-/* ---------- generadores de trámites ---------- */
-function mono(){
- const sv=Math.random()<.6,tot=R(6,sv?70:105)*1e6+R(0,999)*1e3;
- const w=Array.from({length:12},()=>R(5,15)),sw=w.reduce((a,b)=>a+b),m=w.map(x=>Math.round(tot*x/sw)),T=m.reduce((a,b)=>a+b);
- let ans='Pasa a Responsable Inscripto';
- for(let i=0;i<=(sv?7:10);i++)if(T/1e6<=TOP[i][1]){ans='Categoría '+TOP[i][0];break}
- return{k:'Recategorización de Monotributo',fee:8000,pen:6,
- say:`Hola, vengo por la recategorización. Soy ${sv?'prestador de servicios':'vendedor de mercadería'}.`,
- html:`<p>Facturación de los últimos 12 meses (${sv?'servicios':'venta de bienes'}):</p><div class="ch">${m.map((x,i)=>`<span>${MES[i]} ${M(x)}</span>`).join('')}</div><p><b>Total: ${M(T)}</b></p>`,
- f:[{l:'¿Qué categoría le corresponde?',o:TOP.map(t=>'Categoría '+t[0]).concat(['Pasa a Responsable Inscripto']),a:ans}],
- ex:`Facturó ${M(T)}. ${sv?'Para servicios el tope es la categoría H.':'Para bienes el tope es la categoría K.'} Se elige la primera categoría cuyo tope alcanza: ${ans}.`,
- h:'Buscá en la tabla de topes la primera categoría que supere el total. Si servicios pasa la H o bienes pasa la K, sale del Monotributo.'}}
-function asiento(){
- const o=P(OPS);
- return{k:'Asiento en el libro diario',fee:5000,pen:5,say:'Necesito que me registres esta operación.',
- html:`<p><b>Operación:</b> ${o[0]}.</p>`,
- f:[{l:'Cuenta que va al Debe',o:ACC,a:o[1]},{l:'Cuenta que va al Haber',o:ACC,a:o[2]}],
- ex:`Debe: ${o[1]} / Haber: ${o[2]}. ${o[3]}`,
- h:'Preguntate qué aumenta y qué disminuye. Activo y gastos suben por el Debe. Pasivo, patrimonio e ingresos suben por el Haber.'}}
-function clasif(){
- const c=SH(CL).slice(0,3);
- return{k:'Ordenar el plan de cuentas',fee:4000,pen:4,say:'Estoy armando mi plan de cuentas y no sé dónde va cada una.',
- html:'<p>Indicá a qué rubro pertenece cada cuenta.</p>',
- f:c.map(x=>({l:x[0],o:TY,a:TY[x[1]]})),
- ex:c.map(x=>`${x[0]}: ${TY[x[1]]}`).join('. ')+'. Recordá que Activo = Pasivo + Patrimonio Neto, y que los resultados (ingresos y gastos) modifican el patrimonio.',
- h:'Lo que la empresa tiene es Activo. Lo que debe es Pasivo. Lo que aportaron los dueños es Patrimonio Neto. Ventas y gastos son Resultados.'}}
-function iva(){
- const V=R(10,50)*10000,C=R(3,V/10000-1)*10000,a=(V-C)*.21;
- return{k:'Liquidación de IVA del mes',fee:7000,pen:5,say:'Tengo que presentar el IVA y no entiendo cuánto pago.',
- html:`<table><tr><td>Ventas netas del mes (sin IVA)</td><td class="r">${M(V)}</td></tr><tr><td>Compras netas del mes (sin IVA)</td><td class="r">${M(C)}</td></tr><tr><td>Alícuota</td><td class="r">21%</td></tr></table>`,
- f:[{l:'IVA a pagar ($)',o:null,a}],
- ex:`Débito fiscal ${M(V*.21)} − crédito fiscal ${M(C*.21)} = ${M(a)} a pagar.`,
- h:'IVA de las ventas (débito) menos IVA de las compras (crédito).'}}
-function balance(){
- const caja=R(2,9)*1e4,mer=R(3,9)*1e4,deu=R(1,6)*1e4,act=caja+mer+deu;
- const prov=R(1,3)*1e4,pre=R(0,2)*1e4,pas=prov+pre,pn=act-pas,cap=Math.round(pn*.7/1000)*1000;
- const bien=Math.random()<.5,err=bien?0:R(1,5)*5000,res=pn-cap+err;
- return{k:'Firma de balance',fee:12000,pen:12,say:'Necesito que firmes el balance hoy, el banco me lo pide.',
- html:`<table><tr><th>Activo</th><th class="r"></th><th>Pasivo y Patrimonio Neto</th><th class="r"></th></tr><tr><td>Caja</td><td class="r">${M(caja)}</td><td>Proveedores</td><td class="r">${M(prov)}</td></tr><tr><td>Mercaderías</td><td class="r">${M(mer)}</td><td>Préstamos bancarios</td><td class="r">${M(pre)}</td></tr><tr><td>Deudores por ventas</td><td class="r">${M(deu)}</td><td>Capital</td><td class="r">${M(cap)}</td></tr><tr><td></td><td></td><td>Resultados acumulados</td><td class="r">${M(res)}</td></tr><tr><td><b>Total Activo</b></td><td class="r"><b>${M(act)}</b></td><td><b>Total Pasivo + PN</b></td><td class="r"><b>${M(pas+cap+res)}</b></td></tr></table>`,
- f:[{l:'¿Qué hacés?',o:['Firmar el balance','No firmar: no cuadra'],a:bien?'Firmar el balance':'No firmar: no cuadra'}],
- ex:bien?'Activo y Pasivo + PN dan lo mismo: el balance cuadra y se puede firmar.':`Activo ${M(act)} y Pasivo + PN ${M(pas+cap+res)}. No coinciden, así que no se firma hasta encontrar el error.`,
- h:'Compará el total del Activo con el total de Pasivo + Patrimonio Neto. Si difieren, hay un error.'}}
-function etica(){
- const e=P(ETI),o=['Rechazarlo y explicarle el riesgo','Hacerlo cobrando un extra','Hacerlo solo esta vez'];
- return{k:'Cliente con propuesta dudosa',fee:0,pen:15,say:e,
- html:'<p>Tu matrícula y tu reputación están en juego.</p>',
- f:[{l:'¿Cómo respondés?',o:SH(o),a:o[0]}],
- ex:'Una factura apócrifa o ocultar ventas es evasión y puede encuadrar en el Régimen Penal Tributario (Ley 27.430), con responsabilidad también para el contador. Firmar sin revisar compromete tu matrícula. Ser íntegro es lo que sostiene el estudio a largo plazo.',
- h:'Si la propuesta implica engañar al fisco, la respuesta correcta es siempre la misma.'}}
+/* ==========================================================================
+   UTILIDADES Y DATOS BASE
+   ========================================================================== */
+const $ = s => document.querySelector(s);
+const M = n => '$' + Math.round(n).toLocaleString('es-AR');
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const P = a => a[R(0, a.length - 1)];
+const SH = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 
-/* ---------- flujo del día ---------- */
-function start(){
- if(S.over){return fin()}
- const n=5+(has('pas')?1:0),g=SH([mono,asiento,clasif,iva,balance,etica]);
- const q=[];for(let i=0;i<n;i++)q.push(g[i%g.length]());
- q.forEach(t=>{const c=P(NOM);t.av=c[0];t.nm=c[1]});
- D={q,i:0,fees:0,log:[],ok:0,bad:0};bar();
- $('#main').innerHTML=S.day==1&&S.xp==0?`<div class="card"><h2>Abrís tu estudio contable</h2><p>Tenés ${M(S.cash)} en caja y una oficina chica en Azul. Cada día atendés clientes, resolvés sus trámites y cobrás honorarios. Cada error baja tu reputación. Cada acierto te enseña algo y te hace crecer.</p><p>Al cerrar el día pagás los gastos fijos y mejorás tu oficina.</p><button onclick="show()">Abrir el estudio</button></div>`:`<div class="card"><h2>Día ${S.day}</h2><p>Hoy vienen ${n} clientes.</p><button onclick="show()">Abrir el estudio</button></div>`;
-}
-function show(){
- const t=D.q[D.i];
- const fh=t.f.map((f,i)=>`<label>${f.l}${f.o?`<select id="f${i}"><option value="">Elegí una opción</option>${f.o.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="f${i}" type="number" inputmode="decimal" placeholder="0">`}</label>`).join('');
- $('#main').innerHTML=`<div class="card"><small>Cliente ${D.i+1} de ${D.q.length}</small><div class="desk"><div class="av">${t.av}</div><div class="say"><b>${t.nm}:</b> ${t.say}</div></div><h3>${t.k}</h3>${t.html}${has('cur')?`<p class="hint">💡 ${t.h}</p>`:''}${fh}<button id="go" onclick="deliver()">Entregar trámite</button><div id="fb"></div></div>`;
-}
-function deliver(){
- const t=D.q[D.i];
- for(let i=0;i<t.f.length;i++)if($('#f'+i).value===''){$('#fb').innerHTML='<div class="fb n">Completá todos los campos antes de entregar.</div>';return}
- const ok=t.f.every((f,i)=>{const v=$('#f'+i).value;return f.o?v===f.a:Math.abs(parseFloat(v)-f.a)<1});
- let m;
- if(ok){const fee=Math.round(t.fee*mult());S.cash+=fee;D.fees+=fee;D.ok++;S.rep=Math.min(100,S.rep+(t.fee?3:5));S.xp+=10;
-  if(fee)D.log.push(['Caja',fee,'']),D.log.push(['','','Honorarios cobrados',fee]);
-  m=`<div class="fb"><b>¡Bien hecho!</b> ${fee?'Cobraste '+M(fee)+' de honorarios. ':''}${t.ex}</div>`}
- else{D.bad++;S.rep=Math.max(0,S.rep-t.pen);S.xp+=2;
-  m=`<div class="fb n"><b>Te equivocaste: reputación −${t.pen}.</b> Respuesta correcta: ${t.f.map(f=>f.l+' → '+(f.o?f.a:M(f.a))).join('; ')}.<br>${t.ex}</div>`}
- $('#go').disabled=true;
- t.f.forEach((f,i)=>$('#f'+i).disabled=true);
- $('#fb').innerHTML=m+`<button onclick="next()">${D.i+1<D.q.length?'Siguiente cliente':'Cerrar el día'}</button>`;
- bar();save();
-}
-function next(){D.i++;if(S.rep<=0){S.over='Te quitaron la matrícula por mala praxis. Tu reputación llegó a cero.';fin()}else if(D.i<D.q.length)show();else close()}
+const BASE_BILLS = [
+  { id: 'alq', n: '🏢 Alquiler del Estudio', c: 'Alquileres cedidos', base: 14000 },
+  { id: 'luz', n: '⚡ Servicio Eléctrico (Luz)', c: 'Servicios públicos', base: 4500 },
+  { id: 'net', n: '🌐 Internet Fibra Óptica', c: 'Servicios públicos', base: 3000 },
+  { id: 'soft', n: '💾 Licencia Sistema Contable', c: 'Gastos de sistemas', base: 3500 }
+];
 
-/* ---------- cierre del día ---------- */
-function close(){
- const fx=FIJOS.reduce((a,b)=>a+b[1],0);
- S.cash-=fx;if(has('car'))S.rep=Math.min(100,S.rep+3);
- if(S.cash<0)S.over='Te quedaste sin plata y no pudiste pagar los gastos fijos. El estudio cerró.';
- save();bar();
- const lines=D.log.filter(x=>x[0]==='Caja').map(x=>`<tr><td>Caja</td><td class="r">${M(x[1])}</td><td></td></tr><tr><td>&nbsp;&nbsp;a Honorarios cobrados</td><td></td><td class="r">${M(x[1])}</td></tr>`).join('');
- const gl=FIJOS.map(f=>`<tr><td>${f[0]} (gasto)</td><td class="r">${M(f[1])}</td><td></td></tr>`).join('')+`<tr><td>&nbsp;&nbsp;a Caja</td><td></td><td class="r">${M(fx)}</td></tr>`;
- const res=D.fees-fx;
- $('#main').innerHTML=`<div class="card"><h2>Cierre del día ${S.day}</h2><table><tr><td>Honorarios cobrados</td><td class="r">${M(D.fees)}</td></tr><tr><td>Gastos fijos (alquiler, luz, internet)</td><td class="r">−${M(fx)}</td></tr><tr><td><b>Resultado del día</b></td><td class="r ${res<0?'neg':'pos'}"><b>${M(res)}</b></td></tr><tr><td>Trámites bien / mal</td><td class="r">${D.ok} / ${D.bad}</td></tr></table></div>
- <div class="card"><h3>Libro diario de tu estudio</h3><p>Así queda registrado el día. Fijate que el Debe siempre iguala al Haber.</p><table><tr><th>Cuenta</th><th class="r">Debe</th><th class="r">Haber</th></tr>${lines}${gl}</table></div>
- ${S.over?'<button onclick="fin()">Continuar</button>':shop()}`;
+const UPGRADES = [
+  { id: 'pc', n: '💻 PC Rápida + Doble Monitor', p: 45000, d: '+15% en honorarios por mayor velocidad' },
+  { id: 'imp', n: '🖨️ Impresora Láser y Resmas', p: 30000, d: '+10% en honorarios' },
+  { id: 'cur', n: '📚 Suscripción Doctrina ARCA', p: 40000, d: 'Activa pistas técnicas en todos los casos' },
+  { id: 'car', n: '🪧 Cartel Luminoso en Vereda', p: 35000, d: '+3 puntos de reputación al cerrar el día' },
+  { id: 'ofi', n: '🏛️ Mudanza a Oficina en el Centro', p: 120000, d: 'Evoluciona el estudio, +25% honorarios y +5 rep/día' }
+];
+
+const STAFF = [
+  { id: 'pas', n: '🧑‍🎓 Pasante Universitario', hire: 30000, wage: 4500, d: '+2 clientes por día' },
+  { id: 'aux', n: '👩‍💼 Auxiliar Contable', hire: 70000, wage: 8500, d: '+2 clientes/día y +20% honorarios' },
+  { id: 'jun', n: '👨‍💼 Contador Junior', hire: 135000, wage: 14000, d: '+3 clientes/día y +35% honorarios' }
+];
+
+const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const CLIENTES = [
+  ['👩','Marta (Kiosco)'], ['👴','Don Raúl (Ferretería)'], ['👩‍🦰','Lucía (Diseñadora)'],
+  ['👨','Tomás (Transporte)'], ['🧔','Carlos (Taller)'], ['👵','Nené (Mercería)'],
+  ['👨‍🦳','Jorge (Agro)'], ['🧑','Sofía (E-commerce)'], ['👩‍💼','Valeria (SRL)']
+];
+
+const ACC = [
+  'Caja', 'Banco c/c', 'Mercaderías', 'Deudores por ventas', 'Rodados',
+  'Proveedores', 'Sueldos a pagar', 'IVA Débito Fiscal', 'Capital',
+  'Ventas', 'Alquileres (gasto)', 'Sueldos y jornales', 'Amortizaciones'
+];
+
+const OPS = [
+  ['Compró mercadería por $50.000 y la pagó en efectivo', 'Mercaderías', 'Caja', 'La mercadería (Activo) aumenta por el Debe. La Caja (Activo) disminuye por el Haber.'],
+  ['Vendió mercadería por $80.000 en cuenta corriente a 30 días', 'Deudores por ventas', 'Ventas', 'Nace un derecho de cobro (Activo, Debe) y se reconoce el ingreso (Haber).'],
+  ['Pagó el alquiler del local: $35.000 con transferencia bancaria', 'Alquileres (gasto)', 'Banco c/c', 'El resultado negativo va al Debe y disminuye el saldo del Banco (Haber).'],
+  ['Cobró en efectivo una factura pendiente de $45.000', 'Caja', 'Deudores por ventas', 'Ingresa efectivo (Caja, Debe) y se cancela el crédito con el cliente (Haber).'],
+  ['Compró mercadería por $60.000 a pagar en cuenta corriente', 'Mercaderías', 'Proveedores', 'Aumenta el stock (Activo, Debe) y nace una deuda comercial (Pasivo, Haber).'],
+  ['Los socios aportaron $150.000 depositados en el banco', 'Banco c/c', 'Capital', 'Aumenta el saldo bancario (Activo, Debe) y el Patrimonio Neto (Haber).'],
+  ['Pagó $25.000 en efectivo a un proveedor', 'Proveedores', 'Caja', 'Disminuye la deuda con proveedores (Pasivo se debita) y sale efectivo (Haber).'],
+  ['Devengó los sueldos del mes por $120.000 pendientes de pago', 'Sueldos y jornales', 'Sueldos a pagar', 'Se reconoce el gasto (Debe) y la obligación laboral a pagar (Pasivo, Haber).']
+];
+
+const TY = ['Activo', 'Pasivo', 'Patrimonio Neto', 'Resultado (ingreso o gasto)'];
+const CL = [
+  ['Caja', 0], ['Mercaderías', 0], ['Deudores por ventas', 0], ['Rodados', 0], ['Muebles y útiles', 0],
+  ['Proveedores', 1], ['Sueldos a pagar', 1], ['Cargas sociales a pagar', 1], ['Préstamos bancarios', 1],
+  ['Capital social', 2], ['Reserva legal', 2], ['Resultados acumulados', 2],
+  ['Ventas', 3], ['Costo de mercaderías vendidas', 3], ['Alquileres pagados', 3]
+];
+
+const ETI = [
+  'Te ofrece pagarte el doble si le conseguís facturas de compra truchas para bajar Ganancias.',
+  'Quiere que no declares la mitad de lo que cobró por Mercado Pago porque "es poca plata".',
+  'Te pide que firmes una certificación de ingresos sin ver los extractos porque tiene que presentar hoy en el banco.'
+];
+
+const EVENTOS = [
+  { t: '⚠️ Se cayó la página de ARCA toda la mañana. Los clientes vienen con más apuro.', mult: 1 },
+  { t: '📈 Aumento tarifario: hoy la boleta de luz vino con un 25% de incremento.', luzMult: 1.25 },
+  { t: '⭐ Recomendación en el barrio: hoy los honorarios tienen un +15% por alta demanda.', mult: 1.15 },
+  { t: '📋 Jornada tranquila en el estudio. Buen día para poner papeles al día.', mult: 1 }
+];
+
+/* ==========================================================================
+   ESTADO DE PARTIDA Y FIRMA MANUSCRITA
+   ========================================================================== */
+let S, D, editingSig = false;
+
+function fresh() {
+  return {
+    day: 1,
+    cash: 85000,
+    rep: 65,
+    xp: 0,
+    up: [],
+    staff: [],
+    unpaid: [],
+    over: '',
+    profName: 'Cr. J. Díaz',
+    mat: 'T° 142 F° 88',
+    sigData: ''
+  };
 }
-function shop(){
- return`<div class="card"><h3>Mejorá tu oficina</h3><p>Tenés ${M(S.cash)} en caja.</p>${UP.map(u=>`<div class="shop"><span><b>${u.n}</b> (${M(u.p)})<br><small>${u.d}</small></span>${has(u.id)?'<span class="pos">Comprado</span>':`<button class="s" ${S.cash<u.p?'disabled':''} onclick="buy('${u.id}')">Comprar</button>`}</div>`).join('')}<p><button onclick="S.day++;save();start()">Empezar el día ${S.day+1}</button></p></div>`}
-function buy(id){const u=UP.find(x=>x.id==id);if(S.cash>=u.p&&!has(id)){S.cash-=u.p;S.up.push(id);save();bar();close2()}}
-function close2(){const k=$('#main').lastElementChild;k.outerHTML=shop()}
-function fin(){
- const o=S.over;bar();
- $('#main').innerHTML=`<div class="card"><h2>${o?'Fin de la partida':'Partida'}</h2><p>${o}</p><p>Llegaste al día ${S.day} con nivel <b>${lvl()}</b> y ${S.xp} puntos de experiencia.</p><button onclick="reset()">Empezar de nuevo</button></div>`}
-load();start();
-</script></body></html>
+
+function load() {
+  try { S = JSON.parse(localStorage.getItem('contador-ar-v2')); } catch (e) {}
+  if (!S) S = fresh();
+}
+
+function save() {
+  try { localStorage.setItem('contador-ar-v2', JSON.stringify(S)); } catch (e) {}
+}
+
+function reset() {
+  if (confirm('¿Seguro que querés reiniciar toda la partida y empezar desde el Día 1?')) {
+    S = fresh();
+    save();
+    start();
+  }
+}
+
+const hasUp = id => S.up.includes(id);
+const hasStaff = id => S.staff.includes(id);
+
+function feeMult() {
+  let m = (D && D.ev && D.ev.mult) ? D.ev.mult : 1;
+  if (hasUp('pc')) m += 0.15;
+  if (hasUp('imp')) m += 0.10;
+  if (hasUp('ofi')) m += 0.25;
+  if (hasStaff('aux')) m += 0.20;
+  if (hasStaff('jun')) m += 0.35;
+  return m;
+}
+
+function lvl() {
+  if (S.xp < 60) return 'Estudiante avanzado';
+  if (S.xp < 160) return 'Contador recién matriculado';
+  if (S.xp < 320) return 'Titular de estudio';
+  if (S.xp < 600) return 'Consultor tributario';
+  return 'Socio director';
+}
+
+function officeTitle() {
+  if (hasUp('ofi') && S.staff.length >= 2) return '🏢 Estudio Contable Integral';
+  if (hasUp('ofi')) return '🏛️ Oficina Propia en el Centro';
+  if (S.staff.length >= 1) return '🏠 Estudio en Crecimiento';
+  return '🪑 Monoambiente / Escritorio Inicial';
+}
+
+function renderHeader() {
+  $('#bar').innerHTML = `
+    <div class="st"><small>Día</small><b>${S.day}</b></div>
+    <div class="st"><small>Caja</small><b class="${S.cash < 0 ? 'neg' : ''}">${M(S.cash)}</b></div>
+    <div class="st"><small>Reputación</small><b>${S.rep}/100</b></div>
+    <div class="st"><small>Jerarquía</small><b>${lvl()}</b></div>
+  `;
+
+  const items = [
+    `<span class="badge">🧉 Mate listo</span>`,
+    hasUp('pc') ? `<span class="badge">💻 PC Doble Monitor</span>` : `<span class="badge">🖥️ PC Básica</span>`,
+    hasUp('imp') ? `<span class="badge">🖨️ Impresora Láser</span>` : '',
+    hasUp('cur') ? `<span class="badge">📚 Doctrina ARCA</span>` : '',
+    hasStaff('pas') ? `<span class="badge">🧑‍🎓 Pasante</span>` : '',
+    hasStaff('aux') ? `<span class="badge">👩‍💼 Auxiliar</span>` : '',
+    hasStaff('jun') ? `<span class="badge">👨‍💼 Cr. Junior</span>` : ''
+  ].filter(Boolean).join('');
+
+  $('#studio-view').innerHTML = `
+    <div class="studio">
+      <div class="studio-info">
+        <b>${officeTitle()}</b>
+        <div class="studio-items">${items}</div>
+      </div>
+      <div class="sig-preview">
+        ${S.sigData ? `<img src="${S.sigData}" alt="Tu firma">` : '<small>Sin firma dibujada</small>'}
+        <small>${S.profName} · ${S.mat}</small>
+      </div>
+    </div>
+  `;
+
+  $('#topes').innerHTML = '<table><tr><th>Categoría</th><th class="r">Ingresos brutos anuales hasta</th></tr>' +
+    TOP.map(t => `<tr><td>${t[0]}${t[0]=='H'?' (tope servicios)':''}${t[0]=='K'?' (tope bienes)':''}</td><td class="r">${M(t[1]*1e6)}</td></tr>`).join('') +
+    '</table>';
+
+  let fl = `<span>Simulador Contable Argentino · Aprendizaje práctico</span><span>`;
+  if (LINKS.estudio) fl += `<a href="${LINKS.estudio}" target="_blank" rel="noopener">Consultas reales</a>`;
+  if (LINKS.sistema) fl += ` · <a href="${LINKS.sistema}" target="_blank" rel="noopener">Libro de Gestión</a>`;
+  if (LINKS.cafecito) fl += ` · <a href="${LINKS.cafecito}" target="_blank" rel="noopener">☕ Invitar un mate</a>`;
+  fl += `</span>`;
+  $('#footer-links').innerHTML = fl;
+}
+
+/* ==========================================================================
+   EDITOR DE FIRMA MANUSCRITA (CANVAS)
+   ========================================================================== */
+function openSigModal(firstTime = false) {
+  editingSig = true;
+  $('#main').innerHTML = `
+    <div class="card">
+      <h2>✍️ Configurá tu firma y sello profesional</h2>
+      <p>Dibujá tu firma en el recuadro blanco (con el mouse o el dedo). Vas a usarla para firmar balances y certificaciones.</p>
+      <div class="grid2">
+        <label>Nombre en el sello
+          <input type="text" id="inp-name" value="${S.profName}" maxlength="28">
+        </label>
+        <label>Matrícula profesional
+          <input type="text" id="inp-mat" value="${S.mat}" maxlength="24">
+        </label>
+      </div>
+      <label>Color de tinta:
+        <select id="inp-color" style="max-width:220px">
+          <option value="#0b3d91">Azul birome</option>
+          <option value="#111111">Negro oficial</option>
+          <option value="#0f5c7a">Azul petróleo</option>
+        </select>
+      </label>
+      <canvas id="sig-canvas" class="sig-pad" width="420" height="140"></canvas>
+      <div style="margin-top:10px">
+        <button class="s" onclick="clearCanvas()">Borrar trazo</button>
+        <button class="ok" onclick="saveSignature(${firstTime})">Guardar firma y continuar</button>
+      </div>
+    </div>
+  `;
+  initCanvas();
+}
+
+let ctx, drawing = false;
+function initCanvas() {
+  const c = $('#sig-canvas');
+  ctx = c.getContext('2d');
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = $('#inp-color').value;
+
+  $('#inp-color').onchange = () => { ctx.strokeStyle = $('#inp-color').value; };
+
+  const pos = e => {
+    const r = c.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: (t.clientX - r.left) * (c.width / r.width), y: (t.clientY - r.top) * (c.height / r.height) };
+  };
+
+  const down = e => { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+  const move = e => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+  const up = () => { drawing = false; };
+
+  c.addEventListener('mousedown', down);
+  c.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+  c.addEventListener('touchstart', down, { passive: false });
+  c.addEventListener('touchmove', move, { passive: false });
+  c.addEventListener('touchend', up);
+}
+
+function clearCanvas() {
+  const c = $('#sig-canvas');
+  ctx.clearRect(0, 0, c.width, c.height);
+}
+
+function saveSignature(firstTime) {
+  const c = $('#sig-canvas');
+  S.profName = $('#inp-name').value.trim() || 'Cr. J. Díaz';
+  S.mat = $('#inp-mat').value.trim() || 'T° 142 F° 88';
+  S.sigData = c.toDataURL('image/png');
+  editingSig = false;
+  save();
+  renderHeader();
+  if (firstTime) start();
+  else if (D && D.i < D.q.length) show();
+  else prepareBills();
+}
+
+/* ==========================================================================
+   GENERADORES DE CASOS CONTABLES (8 TIPOS PROCEDURALES)
+   ========================================================================== */
+function mono() {
+  const sv = Math.random() < 0.6;
+  const tot = R(6, sv ? 70 : 105) * 1e6 + R(0, 999) * 1e3;
+  const w = Array.from({ length: 12 }, () => R(5, 15));
+  const sw = w.reduce((a, b) => a + b);
+  const m = w.map(x => Math.round(tot * x / sw));
+  const T = m.reduce((a, b) => a + b);
+  let ans = 'Pasa a Responsable Inscripto';
+  for (let i = 0; i <= (sv ? 7 : 10); i++) {
+    if (T / 1e6 <= TOP[i][1]) { ans = 'Categoría ' + TOP[i][0]; break; }
+  }
+  return {
+    k: 'Recategorización de Monotributo', fee: 12000, pen: 6,
+    say: `Vengo por la recategorización semestral. Mi actividad principal es ${sv ? 'prestación de servicios' : 'venta de cosas muebles'}.`,
+    html: `<div class="doc-paper"><div class="doc-header"><span>ARCA · Mis Comprobantes</span><span>Últimos 12 meses</span></div>
+      <div class="ch">${m.map((x, i) => `<span>${MES[i]}: ${M(x)}</span>`).join('')}</div>
+      <p><b>Total facturado 12 meses: ${M(T)}</b></p></div>`,
+    f: [{ l: '¿Qué categoría le corresponde?', o: TOP.map(t => 'Categoría ' + t[0]).concat(['Pasa a Responsable Inscripto']), a: ans }],
+    ex: `Facturó ${M(T)}. ${sv ? 'Los servicios tienen tope en la categoría H.' : 'La venta de bienes llega hasta la categoría K.'} Corresponde: ${ans}.`,
+    h: 'Compará el total de 12 meses con la tabla de topes. Si servicios supera la H o bienes supera la K, queda excluido hacia Responsable Inscripto.'
+  };
+}
+
+function asiento() {
+  const o = P(OPS);
+  return {
+    k: 'Registración en el Libro Diario', fee: 10000, pen: 5,
+    say: 'Necesito registrar este comprobante en la contabilidad de mi negocio.',
+    html: `<div class="doc-paper"><div class="doc-header"><span>Minuta Contable</span><span>Libro Diario</span></div><p><b>Operación:</b> ${o[0]}.</p></div>`,
+    f: [{ l: 'Cuenta al Debe', o: ACC, a: o[1] }, { l: 'Cuenta al Haber', o: ACC, a: o[2] }],
+    ex: `Debe: ${o[1]} / Haber: ${o[2]}. ${o[3]}`,
+    h: 'Activo y Gastos aumentan por el Debe. Pasivo, Patrimonio Neto e Ingresos aumentan por el Haber.'
+  };
+}
+
+function clasif() {
+  const c = SH(CL).slice(0, 3);
+  return {
+    k: 'Clasificación en el Plan de Cuentas', fee: 9000, pen: 4,
+    say: 'Estoy ordenando mi plan de cuentas y necesito ubicar estos rubros.',
+    html: '<p>Indicá a qué capítulo contable pertenece cada cuenta.</p>',
+    f: c.map(x => ({ l: x[0], o: TY, a: TY[x[1]] })),
+    ex: c.map(x => `${x[0]} → ${TY[x[1]]}`).join(' | ') + '.',
+    h: 'Bienes y derechos son Activo; deudas son Pasivo; aportes y resultados acumulados son Patrimonio Neto.'
+  };
+}
+
+function iva() {
+  const V = R(15, 60) * 10000;
+  const C = R(4, Math.floor(V / 10000) - 2) * 10000;
+  const saf = Math.random() < 0.5 ? R(1, 4) * 5000 : 0;
+  const df = Math.round(V * 0.21);
+  const cf = Math.round(C * 0.21);
+  const a = Math.max(0, df - cf - saf);
+  return {
+    k: 'Liquidación Mensual de IVA (F.2002)', fee: 14000, pen: 6,
+    say: 'Tengo que presentar la declaración jurada de IVA del mes. ¿Cuánto me da a pagar?',
+    html: `<div class="doc-paper"><div class="doc-header"><span>Subdiario IVA Ventas y Compras</span><span>Alícuota 21%</span></div>
+      <table>
+        <tr><td>Ventas netas gravadas</td><td class="r">${M(V)}</td></tr>
+        <tr><td>Compras netas con crédito fiscal</td><td class="r">${M(C)}</td></tr>
+        <tr><td>Saldo a favor técnico período anterior</td><td class="r">${M(saf)}</td></tr>
+      </table></div>`,
+    f: [{ l: 'Saldo de IVA a pagar ($)', o: null, a }],
+    ex: `Débito fiscal ${M(df)} − Crédito fiscal ${M(cf)}${saf ? ` − Saldo a favor ${M(saf)}` : ''} = ${M(a)} a pagar.`,
+    h: 'Calculá el 21% de ventas menos el 21% de compras, y restale el saldo a favor anterior si existe.'
+  };
+}
+
+function sueldos() {
+  const bruto = R(5, 14) * 100000;
+  const ret = Math.round(bruto * 0.17);
+  const neto = bruto - ret;
+  return {
+    k: 'Liquidación de Recibo de Sueldo', fee: 15000, pen: 6,
+    say: 'Contraté un empleado en blanco y necesito saber cuánto transferirle en mano.',
+    html: `<div class="doc-paper"><div class="doc-header"><span>Recibo de Haberes · Ley 20.744</span><span>Aportes 17%</span></div>
+      <table>
+        <tr><td>Sueldo Básico Bruto</td><td class="r">${M(bruto)}</td></tr>
+        <tr><td>Jubilación (11%) + Ley 19.032 (3%) + Obra Social (3%)</td><td class="r">17%</td></tr>
+      </table></div>`,
+    f: [{ l: 'Sueldo Neto a depositar ($)', o: null, a: neto }],
+    ex: `Sobre ${M(bruto)} bruto se retienen ${M(ret)} (17% de cargas sociales del trabajador). Neto a cobrar: ${M(neto)}.`,
+    h: 'Descontá el 17% al sueldo bruto (multiplicá el bruto por 0,83).'
+  };
+}
+
+function balance() {
+  const caja = R(3, 9) * 1e4, mer = R(4, 10) * 1e4, deu = R(2, 6) * 1e4;
+  const act = caja + mer + deu;
+  const prov = R(2, 4) * 1e4, pre = R(1, 3) * 1e4, pas = prov + pre;
+  const pn = act - pas, cap = Math.round(pn * 0.65 / 1000) * 1000;
+  const bien = Math.random() < 0.55;
+  const err = bien ? 0 : R(1, 4) * 5000;
+  const res = pn - cap + err;
+  return {
+    k: 'Firma de Estado de Situación Patrimonial', fee: 20000, pen: 12, signable: true,
+    say: 'El banco me pide el balance firmado hoy mismo para renovar la línea de crédito.',
+    html: `<div class="doc-paper" id="doc-to-sign">
+      <div class="doc-header"><span>ESTADO DE SITUACIÓN PATRIMONIAL</span><span>Cierre Ejercicio</span></div>
+      <table>
+        <tr><th>Activo</th><th class="r">Importe</th><th>Pasivo y Patrimonio Neto</th><th class="r">Importe</th></tr>
+        <tr><td>Caja y Bancos</td><td class="r">${M(caja)}</td><td>Proveedores</td><td class="r">${M(prov)}</td></tr>
+        <tr><td>Bienes de Cambio</td><td class="r">${M(mer)}</td><td>Deudas Bancarias</td><td class="r">${M(pre)}</td></tr>
+        <tr><td>Créditos por Ventas</td><td class="r">${M(deu)}</td><td>Capital Suscripto</td><td class="r">${M(cap)}</td></tr>
+        <tr><td></td><td></td><td>Resultados No Asignados</td><td class="r">${M(res)}</td></tr>
+        <tr class="tot"><td>Total Activo</td><td class="r">${M(act)}</td><td>Total Pasivo + PN</td><td class="r">${M(pas + cap + res)}</td></tr>
+      </table>
+      <div id="stamp-slot"></div>
+    </div>`,
+    f: [{ l: 'Decisión profesional', o: ['Estampar firma y certificar', 'Rechazar: el balance no cuadra'], a: bien ? 'Estampar firma y certificar' : 'Rechazar: el balance no cuadra' }],
+    ex: bien
+      ? `Se cumple Activo (${M(act)}) = Pasivo + PN (${M(pas + cap + res)}). Balance firmado correctamente.`
+      : `El Activo (${M(act)}) no coincide con Pasivo + PN (${M(pas + cap + res)}). Nunca se firma un balance sin cuadrar.`,
+    h: 'Verificá que Total Activo sea exactamente igual a Total Pasivo + PN.'
+  };
+}
+
+function certif() {
+  const m1 = R(8, 18) * 100000, m2 = R(8, 18) * 100000, m3 = R(8, 18) * 100000;
+  const realTot = m1 + m2 + m3;
+  const ok = Math.random() < 0.6;
+  const declTot = ok ? realTot : realTot + R(2, 6) * 100000;
+  return {
+    k: 'Certificación de Ingresos (RT 37)', fee: 18000, pen: 10, signable: true,
+    say: 'Necesito una certificación contable de mis últimos 3 meses de facturación para alquilar.',
+    html: `<div class="doc-paper" id="doc-to-sign">
+      <div class="doc-header"><span>CERTIFICACIÓN CONTABLE · RT 37</span><span>Respaldo Documental</span></div>
+      <p><b>Facturas emitidas verificadas:</b> Mes 1: ${M(m1)} | Mes 2: ${M(m2)} | Mes 3: ${M(m3)}</p>
+      <p><b>Total declarado en la nota a certificar:</b> ${M(declTot)}</p>
+      <div id="stamp-slot"></div>
+    </div>`,
+    f: [{ l: '¿Firmás la certificación?', o: ['Firmar certificación', 'No firmar: difiere de los comprobantes'], a: ok ? 'Firmar certificación' : 'No firmar: difiere de los comprobantes' }],
+    ex: ok
+      ? `La suma de facturas (${M(realTot)}) coincide con lo declarado. Certificación firmada.`
+      : `Las facturas suman ${M(realTot)}, pero la nota dice ${M(declTot)}. Según la RT 37 solo se certifica lo respaldado.`,
+    h: 'Sumá los 3 meses de facturas y comparalos con el total declarado en el papel.'
+  };
+}
+
+function etica() {
+  const e = P(ETI);
+  const o = ['Rechazar el pedido y explicar el riesgo legal', 'Aceptar cobrando un honorario extra', 'Hacerlo por única vez'];
+  return {
+    k: 'Dilema Ético y Responsabilidad Penal', fee: 5000, pen: 15,
+    say: e,
+    html: '<p>Recordá la Ley Penal Tributaria (Ley 27.430) y las normas del Consejo Profesional.</p>',
+    f: [{ l: '¿Cómo actuás?', o: SH(o), a: o[0] }],
+    ex: 'Participar en evasión o certificar datos falsos expone tu matrícula a suspensión y responsabilidad solidaria.',
+    h: 'La integridad profesional protege tu matrícula y la continuidad del estudio.'
+  };
+}
+
+/* ==========================================================================
+   FLUJO DEL DÍA
+   ========================================================================== */
+function start() {
+  if (S.over) return fin();
+  if (!S.sigData && S.day === 1 && S.xp === 0) {
+    return openSigModal(true);
+  }
+
+  const ev = S.day === 1 ? EVENTOS[3] : P(EVENTOS);
+  const extraClients = (hasStaff('pas') ? 2 : 0) + (hasStaff('aux') ? 2 : 0) + (hasStaff('jun') ? 3 : 0);
+  const n = 4 + extraClients;
+  const pool = SH([mono, asiento, clasif, iva, sueldos, balance, certif, etica]);
+  const q = [];
+  for (let i = 0; i < n; i++) q.push(pool[i % pool.length]());
+  q.forEach(t => {
+    const c = P(CLIENTES);
+    t.av = c[0];
+    t.nm = c[1];
+  });
+
+  D = { q, i: 0, fees: 0, log: [], ok: 0, bad: 0, ev };
+  renderHeader();
+
+  $('#main').innerHTML = `
+    <div class="card">
+      <h2>Día ${S.day} en el Estudio</h2>
+      <div class="event-banner">${ev.t}</div>
+      <p>Tenés <b>${n} clientes</b> esperando en recepción${extraClients ? ` (incluye los atendidos gracias a tu equipo)` : ''}.</p>
+      ${S.unpaid.length ? `<p class="neg">⚠️ Tenés ${S.unpaid.length} boleta(s) vencida(s) del día anterior que deberás cancelar hoy al cierre.</p>` : ''}
+      <button onclick="show()">Abrir atención al público</button>
+    </div>
+  `;
+}
+
+function show() {
+  const t = D.q[D.i];
+  const fh = t.f.map((f, i) => `
+    <label>${f.l}
+      ${f.o
+        ? `<select id="f${i}"><option value="">Seleccioná una opción...</option>${f.o.map(o => `<option>${o}</option>`).join('')}</select>`
+        : `<input id="f${i}" type="number" inputmode="decimal" placeholder="Ingresá el importe">`
+      }
+    </label>
+  `).join('');
+
+  $('#main').innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;color:var(--mut);font-size:.85em">
+        <span>Cliente ${D.i + 1} de ${D.q.length}</span>
+        <span>Honorario estimado: ${M(t.fee * feeMult())}</span>
+      </div>
+      <div class="desk">
+        <div class="av">${t.av}</div>
+        <div class="say"><b>${t.nm}:</b> "${t.say}"</div>
+      </div>
+      <h3>${t.k}</h3>
+      ${t.html}
+      ${hasUp('cur') ? `<p class="hint">💡 Pista técnica: ${t.h}</p>` : ''}
+      ${fh}
+      <button id="go" onclick="deliver()">Resolver y entregar</button>
+      <div id="fb"></div>
+    </div>
+  `;
+}
+
+function stampDocument() {
+  const slot = $('#stamp-slot');
+  if (!slot) return;
+  slot.innerHTML = `
+    <div class="stamp-area">
+      <div style="text-align:center">
+        ${S.sigData ? `<img src="${S.sigData}" style="max-height:48px;display:block;margin:0 auto">` : ''}
+        <small style="border-top:1px solid var(--ink);padding-top:2px;display:block">Firma del Profesional</small>
+      </div>
+      <div class="stamp-box">${S.profName}<br>${S.mat}</div>
+    </div>
+  `;
+}
+
+function deliver() {
+  const t = D.q[D.i];
+  for (let i = 0; i < t.f.length; i++) {
+    if ($('#f' + i).value === '') {
+      $('#fb').innerHTML = '<div class="fb n">Completá todos los campos antes de entregar el trámite.</div>';
+      return;
+    }
+  }
+
+  const chosen = $('#f0').value;
+  const ok = t.f.every((f, i) => {
+    const v = $('#f' + i).value;
+    return f.o ? v === f.a : Math.abs(parseFloat(v) - f.a) < 2;
+  });
+
+  if (t.signable && (chosen.startsWith('Firmar') || chosen.startsWith('Estampar'))) {
+    stampDocument();
+  }
+
+  let m;
+  if (ok) {
+    const fee = Math.round(t.fee * feeMult());
+    S.cash += fee;
+    D.fees += fee;
+    D.ok++;
+    S.rep = Math.min(100, S.rep + 3);
+    S.xp += 12;
+    if (fee > 0) {
+      D.log.push({ cta: 'Caja', debe: fee, haber: 0 });
+      D.log.push({ cta: '   a Honorarios ganados', debe: 0, haber: fee });
+    }
+    m = `<div class="fb"><b>¡Trámite correcto!</b> Cobraste <b>${M(fee)}</b> de honorarios. ${t.ex}</div>`;
+  } else {
+    D.bad++;
+    S.rep = Math.max(0, S.rep - t.pen);
+    S.xp += 3;
+    m = `<div class="fb n"><b>Error profesional (−${t.pen} reputación).</b> Solución correcta: ${t.f.map(f => f.l + ' → ' + (f.o ? f.a : M(f.a))).join('; ')}.<br>${t.ex}</div>`;
+  }
+
+  $('#go').disabled = true;
+  t.f.forEach((f, i) => $('#f' + i).disabled = true);
+  $('#fb').innerHTML = m + `<button onclick="nextClient()">${D.i + 1 < D.q.length ? 'Siguiente cliente' : 'Cerrar el estudio y pagar servicios'}</button>`;
+  renderHeader();
+  save();
+}
+
+function nextClient() {
+  D.i++;
+  if (S.rep <= 0) {
+    S.over = 'El Consejo Profesional suspendió tu matrícula por acumulación de errores graves.';
+    fin();
+  } else if (D.i < D.q.length) {
+    show();
+  } else {
+    prepareBills();
+  }
+}
+
+/* ==========================================================================
+   CIERRE DEL DÍA: BOLETAS DE SERVICIOS, SUELDOS, LIBRO DIARIO Y EXPANSIÓN
+   ========================================================================== */
+let dayBills = [];
+
+function prepareBills() {
+  if (hasUp('car')) S.rep = Math.min(100, S.rep + 3);
+  if (hasUp('ofi')) S.rep = Math.min(100, S.rep + 5);
+
+  dayBills = S.unpaid.map(b => ({
+    ...b,
+    n: b.n + ' (VENCIDA +20%)',
+    amt: Math.round(b.amt * 1.2),
+    overdue: true,
+    paid: false
+  }));
+
+  BASE_BILLS.forEach(b => {
+    let amt = b.base + (hasUp('ofi') && b.id === 'alq' ? 8000 : 0);
+    if (b.id === 'luz' && D.ev && D.ev.luzMult) amt = Math.round(amt * D.ev.luzMult);
+    dayBills.push({ id: b.id + '_' + S.day, n: b.n, c: b.c, amt, overdue: false, paid: false });
+  });
+
+  STAFF.forEach(st => {
+    if (hasStaff(st.id)) {
+      dayBills.push({ id: 'wage_' + st.id + '_' + S.day, n: `💼 Sueldo: ${st.n}`, c: 'Sueldos y jornales', amt: st.wage, overdue: false, paid: false });
+    }
+  });
+
+  renderCloseScreen();
+}
+
+function payBill(idx) {
+  const b = dayBills[idx];
+  if (b.paid) return;
+  if (S.cash < b.amt) {
+    alert('No te alcanza la plata en Caja para pagar esta boleta.');
+    return;
+  }
+  S.cash -= b.amt;
+  b.paid = true;
+  D.log.push({ cta: b.c, debe: b.amt, haber: 0 });
+  D.log.push({ cta: '   a Caja', debe: 0, haber: b.amt });
+  save();
+  renderHeader();
+  renderCloseScreen();
+}
+
+function payAllBills() {
+  dayBills.forEach((b, i) => {
+    if (!b.paid && S.cash >= b.amt) payBill(i);
+  });
+}
+
+function renderCloseScreen() {
+  const totalPaid = dayBills.filter(b => b.paid).reduce((a, b) => a + b.amt, 0);
+  const res = D.fees - totalPaid;
+
+  let totDebe = 0, totHaber = 0;
+  const rows = D.log.map(l => {
+    totDebe += l.debe;
+    totHaber += l.haber;
+    return `<tr><td>${l.cta}</td><td class="r">${l.debe ? M(l.debe) : ''}</td><td class="r">${l.haber ? M(l.haber) : ''}</td></tr>`;
+  }).join('');
+
+  const billsHtml = dayBills.map((b, i) => `
+    <div class="bill-row ${b.paid ? 'paid' : ''}">
+      <div>
+        <b>${b.n}</b><br>
+        <small>Imputación: ${b.c} · Importe: <b>${M(b.amt)}</b></small>
+      </div>
+      ${b.paid
+        ? '<span class="pos">Pagada ✓</span>'
+        : `<button class="gold" ${S.cash < b.amt ? 'disabled' : ''} onclick="payBill(${i})">Pagar ${M(b.amt)}</button>`
+      }
+    </div>
+  `).join('');
+
+  const unpCount = dayBills.filter(b => !b.paid).length;
+
+  $('#main').innerHTML = `
+    <div class="card">
+      <h2>Cierre del Día ${S.day} · Boletas de Servicios y Sueldos</h2>
+      <p>Pagá los servicios del estudio y los sueldos de tu personal. Si dejás una boleta sin pagar, pasa al día siguiente con <b>20% de recargo</b> (si se acumulan 2 vencidas, te clausuran el estudio).</p>
+      ${billsHtml}
+      ${unpCount > 0 ? `<button class="s" onclick="payAllBills()">Pagar todas las boletas posibles</button>` : ''}
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Resumen Financiero del Día</h3>
+        <table>
+          <tr><td>Honorarios ganados</td><td class="r pos">${M(D.fees)}</td></tr>
+          <tr><td>Servicios y sueldos pagados</td><td class="r neg">−${M(totalPaid)}</td></tr>
+          <tr class="tot"><td>Flujo neto de caja</td><td class="r ${res < 0 ? 'neg' : 'pos'}">${M(res)}</td></tr>
+          <tr><td>Trámites resueltos (Bien / Mal)</td><td class="r">${D.ok} / ${D.bad}</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Libro Diario del Estudio</h3>
+        <table>
+          <tr><th>Cuenta</th><th class="r">Debe</th><th class="r">Haber</th></tr>
+          ${rows || '<tr><td colspan="3">Sin movimientos registrados aún.</td></tr>'}
+          <tr class="tot"><td>Sumas Iguales</td><td class="r">${M(totDebe)}</td><td class="r">${M(totHaber)}</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>👥 Contratar Equipo</h3>
+        <p><small>Aumentan tu capacidad diaria y honorarios, pero suman sueldo fijo al cierre.</small></p>
+        ${STAFF.map(st => `
+          <div class="shop-row">
+            <span><b>${st.n}</b><br><small>${st.d} · Sueldo: ${M(st.wage)}/día</small></span>
+            ${hasStaff(st.id)
+              ? '<span class="pos">Contratado</span>'
+              : `<button class="s" ${S.cash < st.hire ? 'disabled' : ''} onclick="hireStaff('${st.id}')">Contratar (${M(st.hire)})</button>`
+            }
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="card">
+        <h3>🏢 Mejorar Oficina</h3>
+        <p><small>Inversiones de pago único para hacer crecer tu estudio.</small></p>
+        ${UPGRADES.map(u => `
+          <div class="shop-row">
+            <span><b>${u.n}</b><br><small>${u.d}</small></span>
+            ${hasUp(u.id)
+              ? '<span class="pos">Instalado</span>'
+              : `<button class="s" ${S.cash < u.p ? 'disabled' : ''} onclick="buyUpgrade('${u.id}')">Comprar (${M(u.p)})</button>`
+            }
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card" style="text-align:right">
+      <button class="ok" onclick="advanceNextDay()">Cerrar libro y comenzar Día ${S.day + 1} →</button>
+    </div>
+  `;
+}
+
+function hireStaff(id) {
+  const st = STAFF.find(x => x.id === id);
+  if (!st || hasStaff(id) || S.cash < st.hire) return;
+  S.cash -= st.hire;
+  S.staff.push(id);
+  save();
+  renderHeader();
+  renderCloseScreen();
+}
+
+function buyUpgrade(id) {
+  const u = UPGRADES.find(x => x.id === id);
+  if (!u || hasUp(id) || S.cash < u.p) return;
+  S.cash -= u.p;
+  S.up.push(id);
+  save();
+  renderHeader();
+  renderCloseScreen();
+}
+
+function advanceNextDay() {
+  const stillUnpaid = dayBills.filter(b => !b.paid);
+  if (stillUnpaid.some(b => b.overdue)) {
+    S.over = 'Te cortaron los servicios y te desalojaron por acumular boletas vencidas impagas.';
+    save();
+    return fin();
+  }
+  S.unpaid = stillUnpaid.map(b => ({ id: b.id, n: b.n, c: b.c, amt: b.amt }));
+  S.day++;
+  save();
+  start();
+}
+
+function fin() {
+  renderHeader();
+  $('#main').innerHTML = `
+    <div class="card">
+      <h2>Fin de la carrera</h2>
+      <p class="neg"><b>${S.over}</b></p>
+      <p>Llegaste hasta el <b>Día ${S.day}</b> alcanzando el rango de <b>${lvl()}</b> (${S.xp} XP).</p>
+      <button onclick="S=fresh();save();start()">Volver a abrir el estudio</button>
+    </div>
+  `;
+}
+
+load();
+start();
+</script>
+</body>
+</html>
