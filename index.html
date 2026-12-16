@@ -69,7 +69,7 @@ button.ok{background:var(--ok)}
 button.gold{background:var(--gold);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
 
-/* Calculadora flotante */
+/* Calculadora flotante y movible */
 .calc-fab{
   position:fixed;right:16px;bottom:16px;z-index:900;
   background:var(--acc);color:#fff;border:2px solid rgba(255,255,255,.25);
@@ -77,16 +77,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
   display:flex;align-items:center;gap:6px;font-size:.95em;margin:0
 }
 .calc-modal{
-  position:fixed;right:16px;bottom:68px;z-index:950;width:276px;
+  position:fixed;right:16px;bottom:68px;z-index:950;width:284px;
   background:var(--card);border:1px solid var(--line);border-radius:12px;
-  box-shadow:0 10px 28px rgba(0,0,0,.28);padding:12px;display:none
+  box-shadow:0 12px 32px rgba(0,0,0,.35);padding:12px;display:none;
+  user-select:none
 }
 .calc-modal.open{display:block}
-.calc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.calc-top b{font-size:.92em;color:var(--acc)}
+.calc-top{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;
+  cursor:grab;padding:4px 6px;border-radius:7px;background:rgba(15,92,122,.1);
+  touch-action:none
+}
+.calc-top:active{cursor:grabbing}
+.calc-top b{font-size:.9em;color:var(--acc);display:flex;align-items:center;gap:5px}
+.calc-top small{font-weight:400;color:var(--mut);font-size:.78em}
 .calc-close{
   background:var(--bg);color:var(--ink);border:1px solid var(--line);
-  padding:2px 8px;border-radius:6px;font-size:.85em;margin:0
+  padding:2px 8px;border-radius:6px;font-size:.85em;margin:0;cursor:pointer
 }
 .calc-screen{
   background:var(--bg);border:1px solid var(--line);border-radius:8px;
@@ -135,6 +142,10 @@ tr.tot td{border-top:2px solid var(--ink);font-weight:700}
 details{margin:8px 0}summary{cursor:pointer;font-weight:600}
 .footer-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;font-size:.88em;color:var(--mut);margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 .footer-links a{color:var(--acc);text-decoration:none;font-weight:600}
+.save-strip{font-size:.82em;color:var(--mut);padding:5px 2px 8px}
+.notice{background:rgba(184,122,16,.12);border:1px solid var(--gold);border-radius:8px;padding:9px 12px;margin:6px 0 10px;font-size:.88em}
+.person-badge{border-color:#7b8790;color:var(--mut)}
+.status-ok{color:var(--ok)}.status-warn{color:var(--bad)}
 @media(max-width:640px){.desk,.grid2{grid-template-columns:1fr;flex-direction:column}}
 </style>
 </head>
@@ -145,17 +156,22 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
     <div>
       <button class="s" onclick="toggleCalc()">🧮 Calculadora</button>
       <button class="s" onclick="openSigModal()">✍️ Mi Firma</button>
+      <button class="s" onclick="exportSave()">⬇️ Respaldar partida</button>
+      <button class="s" onclick="document.getElementById('save-file').click()">⬆️ Restaurar</button>
       <button class="s" onclick="reset()">Reiniciar</button>
+      <input id="save-file" type="file" accept="application/json,.json" hidden onchange="importSaveFromFile(event)">
     </div>
   </div>
 
+  <div class="save-strip" id="save-status" role="status">💾 La partida se guarda en este navegador. Podés descargar una copia de seguridad.</div>
+  <div class="notice"><b>Simulador educativo:</b> los clientes, comprobantes, importes y decisiones son ficticios. No reemplaza la consulta de normativa vigente ni habilita a presentar declaraciones, certificar o firmar documentación real.</div>
   <div class="bar" id="bar"></div>
   <div id="studio-view"></div>
   <div id="main"></div>
 
   <details class="card">
-    <summary>📋 Nomenclador de Actividades: Alícuotas de IVA e Ingresos Brutos (IIBB)</summary>
-    <p><small>Consultá esta tabla antes de liquidar <b>Portal IVA (F.2051)</b> o <b>Ingresos Brutos (ARBA / CM)</b> según la actividad del cliente:</small></p>
+    <summary>📋 Nomenclador didáctico de actividades</summary>
+    <p><small>Las alícuotas que aparecen aquí son referencias de práctica, no un padrón fiscal oficial. En casos reales, el IVA depende del bien/servicio y el IIBB de la jurisdicción, actividad, régimen y período.</small></p>
     <div id="tabla-actividades"></div>
   </details>
 
@@ -167,27 +183,28 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
 
   <details class="card">
     <summary>📘 Guía rápida de contabilidad y liquidación</summary>
-    <p><b>Portal IVA (Libro IVA Digital + F.2051):</b> Se cargan los Libros IVA Ventas y Compras. Saldo a pagar = Débito Fiscal (Ventas × Alícuota IVA) − Crédito Fiscal (Compras × Alícuota IVA) − Saldo a favor técnico anterior.</p>
-    <p><b>Ingresos Brutos (IIBB):</b> Impuesto provincial sobre la facturación bruta mensual. Saldo a pagar = (Ingresos Brutos del mes × Alícuota IIBB de la actividad) − Retenciones y Percepciones sufridas (SIRCREB / ARBA).</p>
-    <p><b>Monotributo:</b> Se evalúan los ingresos brutos acumulados de los últimos 12 meses. Servicios llegan hasta categoría H; venta de bienes hasta categoría K.</p>
-    <p><b>Partida doble (Debe / Haber):</b> Activo y Gastos aumentan por el Debe. Pasivo, Patrimonio Neto e Ingresos aumentan por el Haber. <b>Total Debe = Total Haber</b>.</p>
-    <p><b>Sueldos (Ley 20.744):</b> Retenciones al trabajador del 17% (11% Jubilación + 3% Ley 19.032 + 3% Obra Social). Neto = Bruto × 0,83.</p>
+    <p><b>IVA Simple / Portal IVA (F.2051):</b> para responsables inscriptos, se validan los comprobantes disponibles, se completa el Registro Electrónico de Operaciones (ventas y compras), se determina el impuesto y se presenta la DDJJ F.2051. Los datos automáticos deben revisarse: pueden requerir ajustes, incorporaciones o eliminaciones.</p>
+    <p><b>Monotributo:</b> en este simulador el contribuyente adherido es una persona humana. Las sociedades como SRL, SA o SAS no son contribuyentes del Monotributo por la actividad de la sociedad. Las categorías van de A a K; se revisan ingresos de los últimos 12 meses, superficie cuando corresponde, energía, alquileres, precio unitario máximo de bienes, cantidad de actividades/unidades e importaciones para reventa. Superar un parámetro excluyente puede implicar la salida del régimen.</p>
+    <p><b>Ingresos Brutos en Provincia de Buenos Aires:</b> una persona humana monotributista que cumpla los requisitos puede adherir a Ingresos Brutos Simplificado / Monotributo Unificado: un pago fijo mensual provincial integrado y sin DDJJ mensuales mientras permanezca adherida. No corresponde a personas jurídicas ni a contribuyentes de Convenio Multilateral. En el régimen general local se presentan DDJJ; si hay actividad en más de una jurisdicción, puede corresponder Convenio Multilateral.</p>
+    <p><b>Partida doble (Debe / Haber):</b> Activo y Gastos aumentan por el Debe. Pasivo, Patrimonio Neto e Ingresos aumentan por el Haber. En un asiento, el total Debe debe coincidir con el total Haber.</p>
+    <p><b>Sueldos:</b> en este ejercicio se usa una retención personal simplificada del 17% (11% jubilación + 3% PAMI + 3% obra social). No incluye el cálculo completo de contribuciones patronales, ART, topes, conceptos remunerativos/no remunerativos ni particularidades de convenio.</p>
+    <p><small>Las alícuotas de IVA/IIBB utilizadas en los casos generales son parámetros didácticos. Para un trámite real se consulta la actividad, el producto, la jurisdicción, el régimen y la normativa del período.</small></p>
   </details>
 
   <details class="card">
-    <summary>📊 Tabla de topes de Monotributo (editable con valores ARCA)</summary>
+    <summary>📊 Topes de Monotributo y datos de referencia ARCA</summary>
     <div id="topes"></div>
-    <p class="hint">Valores de referencia anual. Podés actualizarlos en la constante TOP al inicio del código según la escala vigente de ARCA.</p>
+    <p class="hint">La tabla de ingresos brutos de este juego toma como referencia los valores publicados por ARCA desde el 01/08/2026. ARCA actualiza los parámetros periódicamente: verificá siempre la tabla oficial antes de usar importes reales. También se controlan otros parámetros, no solo facturación.</p>
   </details>
 
   <div class="footer-links" id="footer-links"></div>
 </div>
 
-<!-- Botón flotante y ventana de Calculadora Contable -->
+<!-- Botón flotante y ventana movible de Calculadora Contable -->
 <button class="calc-fab" onclick="toggleCalc()" title="Abrir o cerrar calculadora">🧮 Calculadora</button>
 <div class="calc-modal" id="calc-modal" role="dialog" aria-label="Calculadora Contable">
-  <div class="calc-top">
-    <b>🧮 Calculadora del Estudio</b>
+  <div class="calc-top" id="calc-drag-handle" title="Arrastrá desde acá para mover la calculadora">
+    <b>⠿ 🧮 Calculadora <small>(movible)</small></b>
     <button class="calc-close" onclick="toggleCalc()" title="Cerrar (Esc)">✕</button>
   </div>
   <div class="calc-screen">
@@ -221,7 +238,7 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
 
     <button onclick="calcDigit('0')">0</button>
     <button onclick="calcDigit('00')">00</button>
-    <button onclick="calcDot()">.</button>
+    <button onclick="calcDot()">,</button>
     <button class="eq" onclick="calcEq()">=</button>
   </div>
 </div>
@@ -230,11 +247,26 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
 /* ==========================================================================
    CONFIGURACIÓN EDITABLE (ESCALAS ARCA, ALÍCUOTAS POR ACTIVIDAD Y LINKS)
    ========================================================================== */
+// Topes de ingresos brutos publicados por ARCA, vigentes desde el 01/08/2026.
+// Importes expresados en millones de pesos. Revisar la escala oficial al cambiar de semestre.
 const TOP = [
-  ['A', 8.99], ['B', 13.18], ['C', 18.47], ['D', 22.93],
-  ['E', 26.98], ['F', 33.81], ['G', 40.43], ['H', 61.34],
-  ['I', 68.66], ['J', 78.63], ['K', 94.81]
+  ['A', 12.00941045], ['B', 17.59518274], ['C', 24.67049431], ['D', 30.62865143],
+  ['E', 36.02823133], ['F', 45.15165941], ['G', 53.99579887], ['H', 81.92466037],
+  ['I', 91.69976190], ['J', 105.01251920], ['K', 126.61083875]
 ];
+const TOP_EFFECTIVE_DATE = '01/08/2026';
+// Parámetros por categoría: superficie (m²), energía anual (kWh) y alquiler anual (ARS).
+const MONO_PARAMS = [
+  ['A',30,3330,2792886.15], ['B',45,5000,2792886.15], ['C',60,6700,3816944.41],
+  ['D',85,10000,3816944.41], ['E',110,13000,4841002.66], ['F',150,16500,4841002.66],
+  ['G',200,20000,5771964.69], ['H',200,20000,8378658.45], ['I',200,20000,8378658.45],
+  ['J',200,20000,8378658.45], ['K',200,20000,8378658.45]
+];
+const MAX_UNIT_PRICE_GOODS = 716840.77;
+const IBS_PBA = {
+  servicios: [11505, 18720, 29260, 40685, 53850, 76250, 103490, 179010, 229420, 302140, 420750],
+  bienes:    [10010, 16275, 25450, 35380, 46820, 66300, 90000, 155660, 199505, 262730, 365870]
+};
 
 const ACTIVIDADES = [
   { id: 'com',  n: 'Comercio Minorista (Indumentaria / Bazar / Kiosco)', tipo: 'bienes',    iva: 21,   iibb: 3.0 },
@@ -253,13 +285,34 @@ const IIBB_RATES = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0];
 const LINKS = {
   estudio: 'https://wa.me/5492281590674?text=Hola%20Jerem%C3%ADas,%20vengo%20del%20Simulador%20de%20Contador%20y%20queria%20hacerte%20una%20consulta',
   sistema: 'https://librodegestion.com.ar',
-  cafecito: ''
+  cafecito: '',
+  arcaMono: 'https://www.arca.gob.ar/monotributo/categorias.asp',
+  arcaIVA: 'https://www.arca.gob.ar/iva/iva-simple/confeccion-declaracion.asp',
+  arbaIBS: 'https://www.arba.gov.ar/IBSimplificado/IBS/'
 };
 
 /* ==========================================================================
-   CALCULADORA INTEGRADA DEL ESTUDIO
+   CALCULADORA INTEGRADA (FORMATO ARGENTINO 1.000,00 Y VENTANA MOVIBLE)
    ========================================================================== */
 let cCur = '0', cPrev = null, cOp = null, cResetNext = false;
+
+function formatCalcStr(rawStr) {
+  if (rawStr === 'Error') return 'Error';
+  const neg = rawStr.startsWith('-');
+  const clean = neg ? rawStr.slice(1) : rawStr;
+  const parts = clean.split('.');
+  const intFmt = (parts[0] || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  if (parts.length > 1) {
+    return (neg ? '-' : '') + intFmt + ',' + parts[1];
+  }
+  return (neg ? '-' : '') + intFmt;
+}
+
+function formatCalcNum(num) {
+  if (!isFinite(num)) return 'Error';
+  const rounded = Math.round(num * 100) / 100;
+  return formatCalcStr(String(rounded));
+}
 
 function toggleCalc() {
   const m = $('#calc-modal');
@@ -268,8 +321,8 @@ function toggleCalc() {
 
 function updateCalcDisplay() {
   const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-  $('#calc-hist').textContent = (cPrev !== null && cOp) ? `${cPrev} ${sym[cOp] || cOp}` : '';
-  $('#calc-val').textContent = cCur;
+  $('#calc-hist').textContent = (cPrev !== null && cOp) ? `${formatCalcNum(cPrev)} ${sym[cOp] || cOp}` : '';
+  $('#calc-val').textContent = formatCalcStr(cCur);
 }
 
 function calcDigit(d) {
@@ -278,7 +331,7 @@ function calcDigit(d) {
     cResetNext = false;
   } else if (cCur === '0') {
     cCur = (d === '00') ? '0' : d;
-  } else if (cCur.length < 14) {
+  } else if (cCur.replace('.', '').length < 13) {
     cCur += d;
   }
   updateCalcDisplay();
@@ -313,14 +366,15 @@ function compute(a, b, op) {
   if (op === '+') return a + b;
   if (op === '-') return a - b;
   if (op === '*') return a * b;
-  if (op === '/') return b === 0 ? 0 : a / b;
+  if (op === '/') return b === 0 ? NaN : a / b;
   return b;
 }
 
 function calcOp(op) {
   const val = parseFloat(cCur) || 0;
   if (cPrev !== null && cOp && !cResetNext) {
-    const res = Math.round(compute(cPrev, val, cOp) * 100) / 100;
+    const raw = compute(cPrev, val, cOp);
+    const res = Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
     cPrev = res;
     cCur = String(res);
   } else {
@@ -345,18 +399,21 @@ function calcPercent() {
 function calcEq() {
   if (cPrev === null || !cOp) return;
   const val = parseFloat(cCur) || 0;
-  const res = Math.round(compute(cPrev, val, cOp) * 100) / 100;
-  $('#calc-hist').textContent = `${cPrev} ${cOp} ${val} =`;
+  const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+  const raw = compute(cPrev, val, cOp);
+  const res = Number.isFinite(raw) ? Math.round(raw * 100) / 100 : 0;
+  $('#calc-hist').textContent = `${formatCalcNum(cPrev)} ${sym[cOp] || cOp} ${formatCalcNum(val)} =`;
   cCur = String(res);
-  $('#calc-val').textContent = cCur;
+  $('#calc-val').textContent = formatCalcStr(cCur);
   cPrev = null;
   cOp = null;
   cResetNext = true;
 }
 
 function copyCalcResult() {
+  const formatted = formatCalcStr(cCur);
   if (navigator.clipboard) {
-    navigator.clipboard.writeText(cCur).catch(() => {});
+    navigator.clipboard.writeText(formatted).catch(() => {});
   }
   const btn = $('#btn-copy-calc');
   btn.textContent = '✓ Copiado';
@@ -367,10 +424,58 @@ function insertCalcToInput() {
   const numInputs = Array.from(document.querySelectorAll('#main input[type="number"]:not(:disabled)'));
   if (numInputs.length > 0) {
     const target = numInputs[0];
-    target.value = Math.round(parseFloat(cCur) || 0);
+    const num = Math.round((parseFloat(cCur) || 0) * 100) / 100;
+    target.value = num;
     target.focus();
   }
 }
+
+(function initDraggableCalc() {
+  const modal = document.getElementById('calc-modal');
+  const handle = document.getElementById('calc-drag-handle');
+  let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+  function onStart(e) {
+    if (e.target.closest('button')) return;
+    dragging = true;
+    const rect = modal.getBoundingClientRect();
+    modal.style.left = rect.left + 'px';
+    modal.style.top = rect.top + 'px';
+    modal.style.right = 'auto';
+    modal.style.bottom = 'auto';
+    const pt = e.touches ? e.touches[0] : e;
+    startX = pt.clientX;
+    startY = pt.clientY;
+    origLeft = rect.left;
+    origTop = rect.top;
+  }
+
+  function onMove(e) {
+    if (!dragging) return;
+    e.preventDefault();
+    const pt = e.touches ? e.touches[0] : e;
+    const dx = pt.clientX - startX;
+    const dy = pt.clientY - startY;
+    const maxL = window.innerWidth - modal.offsetWidth - 6;
+    const maxT = window.innerHeight - modal.offsetHeight - 6;
+    const nextL = Math.max(6, Math.min(maxL, origLeft + dx));
+    const nextT = Math.max(6, Math.min(maxT, origTop + dy));
+    modal.style.left = nextL + 'px';
+    modal.style.top = nextT + 'px';
+  }
+
+  function onEnd() {
+    dragging = false;
+  }
+
+  handle.addEventListener('mousedown', onStart);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onEnd);
+
+  handle.addEventListener('touchstart', onStart, { passive: false });
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('touchend', onEnd);
+})();
 
 document.addEventListener('keydown', e => {
   const modal = $('#calc-modal');
@@ -420,11 +525,16 @@ const STAFF = [
 const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 
 const POOL_NOMBRES = [
-  ['👩','Marta Gómez'], ['👴','Don Raúl Pereyra'], ['👩‍🦰','Lucía Fernández'],
-  ['👨','Tomás Sosa'], ['🧔','Carlos Méndez'], ['👵','Nené Castro'],
-  ['👨‍🦳','Jorge Domínguez'], ['🧑','Sofía Ruiz'], ['👩‍💼','Valeria Silva (SRL)'],
-  ['👨‍🔧','Héctor Morales'], ['👩‍🍳','Carla Benítez'], ['🧑‍🌾','Esteban Acosta'],
-  ['👨‍💻','Lucas Navarro'], ['👩‍⚕️','Romina Vega'], ['🧔‍♂️','Diego Paredes']
+  ['👩','Marta Gómez'], ['👴','Raúl Pereyra'], ['👩‍🦰','Lucía Fernández'],
+  ['👨','Tomás Sosa'], ['🧔','Carlos Méndez'], ['👵','Elena Castro'],
+  ['👨‍🦳','Jorge Domínguez'], ['🧑','Sofía Ruiz'], ['👨‍🔧','Héctor Morales'],
+  ['👩‍🍳','Carla Benítez'], ['🧑‍🌾','Esteban Acosta'], ['👨‍💻','Lucas Navarro'],
+  ['👩‍⚕️','Romina Vega'], ['🧔‍♂️','Diego Paredes'], ['👩‍💼','Valeria Silva']
+];
+const POOL_EMPRESAS = [
+  ['🏢','Valeria Silva SRL','SRL'], ['🏬','Comercial del Centro SA','SA'],
+  ['🏭','Logística Pampeana SAS','SAS'], ['🏢','Servicios Integrales Azul SRL','SRL'],
+  ['🏬','Distribuidora del Sud SA','SA'], ['🏭','Industrias del Parque SAS','SAS']
 ];
 
 const ACC = [
@@ -471,71 +581,207 @@ const EVENTOS = [
 let S, D, dayBills = [], phase = 'intro';
 let nextClientId = 1;
 
-function makeClient(forceRegime = null) {
+function inferPersonaType(c) {
+  const raw = `${c?.nm || ''} ${c?.formaJuridica || ''} ${c?.tipoPersona || ''}`.toUpperCase();
+  if (c?.tipoPersona === 'juridica' || /\b(SRL|S\.R\.L\.|SA|S\.A\.|SAS|S\.A\.S\.|SOCIEDAD)\b/.test(raw)) return 'juridica';
+  return 'humana';
+}
+
+function normalizeClient(c) {
+  if (!c || typeof c !== 'object') c = {};
+  c.cid = c.cid || `c_${Date.now()}_${R(100,999)}`;
+  c.tipoPersona = inferPersonaType(c);
+  if (c.tipoPersona === 'juridica') {
+    const match = `${c.nm || ''} ${c.formaJuridica || ''}`.toUpperCase().match(/SRL|S\.R\.L\.|SAS|S\.A\.S\.|SA|S\.A\./);
+    c.formaJuridica = c.formaJuridica || (match ? match[0].replaceAll('.', '') : 'Sociedad');
+    c.reg = 'Responsable Inscripto';
+    c.cat = null;
+  } else {
+    c.formaJuridica = '';
+    c.reg = c.reg === 'Monotributista' ? 'Monotributista' : 'Responsable Inscripto';
+    if (c.reg === 'Monotributista') {
+      const valid = TOP.some(t => t[0] === c.cat);
+      if (!valid) c.cat = P(TOP.slice(0, 6))[0];
+    } else c.cat = null;
+  }
+  if (!ACTIVIDADES.some(a => a.id === c.actId)) c.actId = P(ACTIVIDADES).id;
+  c.sat = Number.isFinite(c.sat) ? Math.max(0, Math.min(100, c.sat)) : 100;
+  c.jurisdicciones = Math.max(1, Math.min(5, Number(c.jurisdicciones) || 1));
+  if (!c.iibbRegime) {
+    if (c.jurisdicciones > 1) c.iibbRegime = 'Convenio Multilateral';
+    else if (c.tipoPersona === 'humana' && c.reg === 'Monotributista') c.iibbRegime = 'Ingresos Brutos Simplificado (ARBA)';
+    else c.iibbRegime = 'Contribuyente local ARBA';
+  }
+  if (c.tipoPersona === 'juridica' && c.iibbRegime === 'Ingresos Brutos Simplificado (ARBA)') {
+    c.iibbRegime = c.jurisdicciones > 1 ? 'Convenio Multilateral' : 'Contribuyente local ARBA';
+  }
+  if (c.jurisdicciones > 1) c.iibbRegime = 'Convenio Multilateral';
+  return c;
+}
+
+function makeClient(forceRegime = null, forceTipoPersona = null) {
+  const tipoPersona = forceTipoPersona || (Math.random() < 0.22 ? 'juridica' : 'humana');
   const usedNames = S && S.clients ? S.clients.map(c => c.nm) : [];
-  const avail = POOL_NOMBRES.filter(p => !usedNames.includes(p[1]));
-  const pick = avail.length ? P(avail) : [P(POOL_NOMBRES)[0], P(POOL_NOMBRES)[1] + ' #' + R(2, 99)];
+  const pool = tipoPersona === 'juridica' ? POOL_EMPRESAS : POOL_NOMBRES;
+  const avail = pool.filter(p => !usedNames.includes(p[1]));
+  let pick = avail.length ? P(avail) : P(pool);
+  let name = pick[1];
+  if (usedNames.includes(name)) name += ` ${R(2,99)}`;
   const act = P(ACTIVIDADES);
-  const reg = forceRegime || (Math.random() < 0.5 ? 'Monotributista' : 'Responsable Inscripto');
-  const maxCatIdx = act.tipo === 'servicios' ? 7 : 10;
-  const cat = reg === 'Monotributista' ? TOP[R(0, maxCatIdx)][0] : null;
-  return {
-    cid: 'c_' + (nextClientId++) + '_' + R(100, 999),
-    av: pick[0],
-    nm: pick[1],
-    reg,
-    cat,
-    actId: act.id,
-    sat: 100
-  };
+  const reg = tipoPersona === 'juridica' ? 'Responsable Inscripto' : (forceRegime || (Math.random() < 0.5 ? 'Monotributista' : 'Responsable Inscripto'));
+  const cat = reg === 'Monotributista' ? P(TOP)[0] : null;
+  let jurisdicciones = Math.random() < 0.18 ? 2 : 1;
+  let iibbRegime = jurisdicciones > 1 ? 'Convenio Multilateral' :
+    (tipoPersona === 'humana' && reg === 'Monotributista' && Math.random() < 0.72
+      ? 'Ingresos Brutos Simplificado (ARBA)' : 'Contribuyente local ARBA');
+  return normalizeClient({
+    cid: 'c_' + (nextClientId++) + '_' + R(100,999), av: pick[0], nm: name,
+    tipoPersona, formaJuridica: tipoPersona === 'juridica' ? pick[2] : '', reg, cat,
+    actId: act.id, sat: 100, jurisdicciones, iibbRegime
+  });
 }
 
 function fresh() {
   const state = {
-    day: 1,
-    cash: 90000,
-    rep: 65,
-    xp: 0,
-    up: [],
-    staff: [],
-    unpaid: [],
-    over: '',
-    profName: 'Cr. J. Díaz',
-    mat: 'T° 142 F° 88',
-    sigData: '',
-    clients: []
+    day: 1, cash: 90000, rep: 65, xp: 0, up: [], staff: [], unpaid: [],
+    over: '', profName: 'J. Díaz', mat: 'Matrícula simulada', sigData: '', clients: [], history: []
   };
   S = state;
-  S.clients.push(makeClient('Monotributista'));
-  S.clients.push(makeClient('Responsable Inscripto'));
-  S.clients.push(makeClient('Monotributista'));
-  S.clients.push(makeClient('Responsable Inscripto'));
-  S.clients.push(makeClient('Monotributista'));
-  S.clients.push(makeClient('Responsable Inscripto'));
+  // Cartera inicial: personas humanas en ambos regímenes y una persona jurídica.
+  S.clients.push(makeClient('Monotributista', 'humana'));
+  S.clients.push(makeClient('Responsable Inscripto', 'humana'));
+  S.clients.push(makeClient('Monotributista', 'humana'));
+  S.clients.push(makeClient('Responsable Inscripto', 'juridica'));
+  S.clients.push(makeClient('Monotributista', 'humana'));
+  S.clients.push(makeClient('Responsable Inscripto', 'humana'));
   return S;
 }
 
+const SAVE_KEY = 'contador-ar-v4';
+const LEGACY_SAVE_KEYS = ['contador-ar-v3'];
+function savePayload() {
+  return { version: 4, savedAt: new Date().toISOString(), S, D, dayBills, phase, nextClientId };
+}
+function setSaveStatus(ok, message = '') {
+  const el = document.getElementById('save-status');
+  if (!el) return;
+  el.textContent = ok ? `💾 Guardado local correcto${message ? ' · ' + message : ''}` : '⚠️ No se pudo guardar en este navegador. Descargá una copia de seguridad.';
+  el.className = ok ? 'save-strip status-ok' : 'save-strip status-warn';
+}
 function save() {
   try {
-    localStorage.setItem('contador-ar-v3', JSON.stringify({ S, D, dayBills, phase }));
-  } catch (e) {}
+    localStorage.setItem(SAVE_KEY, JSON.stringify(savePayload()));
+    setSaveStatus(true, new Date().toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit'}));
+    return true;
+  } catch (e) {
+    setSaveStatus(false);
+    return false;
+  }
+}
+
+function applySaveData(raw) {
+  if (!raw || !raw.S || typeof raw.S !== 'object') throw new Error('El archivo no contiene una partida válida.');
+  S = raw.S;
+  S.day = Math.max(1, Number(S.day) || 1);
+  S.cash = Number.isFinite(Number(S.cash)) ? Number(S.cash) : 0;
+  S.rep = Math.max(0, Math.min(100, Number(S.rep) || 0));
+  S.xp = Math.max(0, Number(S.xp) || 0);
+  S.up = Array.isArray(S.up) ? S.up : [];
+  S.staff = Array.isArray(S.staff) ? S.staff : [];
+  S.unpaid = Array.isArray(S.unpaid) ? S.unpaid : [];
+  S.clients = Array.isArray(S.clients) ? S.clients.map(normalizeClient) : [];
+  S.history = Array.isArray(S.history) ? S.history : [];
+  S.profName = S.profName || 'J. Díaz';
+  S.mat = S.mat || 'Matrícula simulada';
+  S.sigData = S.sigData || '';
+  D = raw.D || null;
+  dayBills = Array.isArray(raw.dayBills) ? raw.dayBills : [];
+  phase = ['intro','work','close'].includes(raw.phase) ? raw.phase : 'intro';
+  nextClientId = Math.max(1, Number(raw.nextClientId) || 1);
+  const knownIds = [...S.clients, ...(D && Array.isArray(D.q) ? D.q : [])]
+    .map(x => String(x.cid || '').match(/^c_(\d+)_/))
+    .filter(Boolean)
+    .map(m => Number(m[1]));
+  if (knownIds.length) nextClientId = Math.max(nextClientId, Math.max(...knownIds) + 1);
+
+  // Migración de colas antiguas: una empresa con CUIT de persona jurídica nunca queda como Monotributista.
+  if (D && Array.isArray(D.q)) {
+    D.q = D.q.map(t => {
+      const inferred = inferPersonaType({nm:t.nm, tipoPersona:t.tipoPersona, formaJuridica:t.formaJuridica});
+      const act = ACTIVIDADES.find(a => a.n === t.actName) || ACTIVIDADES[0];
+      const client = normalizeClient({
+        cid:t.cid, av:t.av, nm:t.nm, tipoPersona:inferred, formaJuridica:t.formaJuridica,
+        reg:t.reg, cat:t.cat, actId:act.id, sat:100,
+        jurisdicciones:t.jurisdicciones || 1, iibbRegime:t.iibbRegime
+      });
+      if (inferred === 'juridica' && t.reg === 'Monotributista') return buildCaseForClient(client);
+      t.tipoPersona = client.tipoPersona;
+      t.formaJuridica = client.formaJuridica;
+      t.reg = client.reg;
+      t.cat = client.cat;
+      t.iibbRegime = client.iibbRegime;
+      t.jurisdicciones = client.jurisdicciones;
+      t.actId = client.actId;
+      return t;
+    });
+    D.draft = Array.isArray(D.draft) ? D.draft : [];
+  }
 }
 
 function load() {
+  let raw = null;
   try {
-    const raw = JSON.parse(localStorage.getItem('contador-ar-v3'));
+    raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (!raw) {
+      for (const key of LEGACY_SAVE_KEYS) {
+        raw = JSON.parse(localStorage.getItem(key) || 'null');
+        if (raw) break;
+      }
+    }
     if (raw && raw.S) {
-      S = raw.S;
-      D = raw.D || null;
-      dayBills = raw.dayBills || [];
-      phase = raw.phase || 'intro';
+      applySaveData(raw);
+      save(); // migra el formato anterior al formato nuevo
       return;
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn('No se pudo recuperar el guardado; se inicia una partida nueva.', e);
+  }
   fresh();
   D = null;
   dayBills = [];
   phase = 'intro';
+}
+
+function exportSave() {
+  try {
+    const blob = new Blob([JSON.stringify(savePayload(), null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `respaldo-contador-argentino-dia-${S.day}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    setSaveStatus(true, 'copia descargada');
+  } catch (e) { alert('No se pudo crear el respaldo.'); }
+}
+
+function importSaveFromFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const raw = JSON.parse(reader.result);
+      applySaveData(raw);
+      save();
+      resumeGame();
+      alert('Partida restaurada correctamente.');
+    } catch (e) {
+      alert('No se pudo restaurar: ' + e.message);
+    } finally { event.target.value = ''; }
+  };
+  reader.onerror = () => alert('No se pudo leer el archivo de respaldo.');
+  reader.readAsText(file);
 }
 
 function reset() {
@@ -592,6 +838,7 @@ function renderHeader() {
     hasUp('pc') ? `<span class="badge">💻 PC Doble Monitor</span>` : `<span class="badge">🖥️ PC Básica</span>`,
     hasUp('imp') ? `<span class="badge">🖨️ Impresora Láser</span>` : '',
     hasUp('cur') ? `<span class="badge">📚 Doctrina ARCA/ARBA</span>` : '',
+    hasUp('car') ? `<span class="badge">🪧 Cartel del Estudio</span>` : '',
     hasStaff('pas') ? `<span class="badge">🧑‍🎓 Pasante</span>` : '',
     hasStaff('aux') ? `<span class="badge">👩‍💼 Auxiliar</span>` : '',
     hasStaff('jun') ? `<span class="badge">👨‍💼 Cr. Junior</span>` : ''
@@ -610,7 +857,7 @@ function renderHeader() {
     </div>
   `;
 
-  $('#tabla-actividades').innerHTML = `
+  $('#tabla-actividades').innerHTML = `<p><small>Alícuotas de IVA e IIBB de práctica; verificar el tratamiento y la escala vigente para cada caso real.</small></p>
     <table>
       <tr><th>Actividad Económica</th><th>Tipo</th><th class="r">Alícuota IVA</th><th class="r">Alícuota IIBB</th></tr>
       ${ACTIVIDADES.map(a => `
@@ -627,27 +874,33 @@ function renderHeader() {
   $('#roster-count').textContent = S.clients.length;
   $('#roster-list').innerHTML = S.clients.map(c => {
     const act = getAct(c.actId);
+    const identity = c.tipoPersona === 'juridica'
+      ? `<span class="badge person-badge">Persona jurídica · ${c.formaJuridica || 'Sociedad'}</span>`
+      : '<span class="badge person-badge">Persona humana</span>';
     const badge = c.reg === 'Monotributista'
       ? `<span class="badge mono">Monotributo Cat. ${c.cat}</span>`
-      : `<span class="badge ri">Resp. Inscripto</span>`;
+      : `<span class="badge ri">Responsable Inscripto</span>`;
     return `
       <div class="roster-card">
         <div><b>${c.av} ${c.nm}</b></div>
-        <div style="margin:4px 0">${badge}</div>
+        <div style="margin:4px 0">${identity} ${badge}</div>
         <div style="color:var(--mut);font-size:.83em">${act.n}</div>
+        <div style="font-size:.82em;margin-top:3px">IIBB: <b>${c.iibbRegime}</b></div>
         <div style="font-size:.82em;margin-top:3px">Conformidad: <b>${c.sat}%</b></div>
       </div>
     `;
   }).join('') || '<p>No te quedan clientes fijos en cartera. ¡Atendé bien a los nuevos que lleguen!</p>';
 
-  $('#topes').innerHTML = '<table><tr><th>Categoría</th><th class="r">Ingresos brutos anuales hasta</th></tr>' +
-    TOP.map(t => `<tr><td>${t[0]}${t[0]=='H'?' (tope servicios)':''}${t[0]=='K'?' (tope bienes)':''}</td><td class="r">${M(t[1]*1e6)}</td></tr>`).join('') +
-    '</table>';
+  $('#topes').innerHTML = '<div style="overflow-x:auto"><table><tr><th>Categoría</th><th class="r">Ingresos anuales</th><th class="r">Superficie</th><th class="r">Energía/año</th><th class="r">Alquiler/año</th></tr>' +
+    TOP.map((t,i) => `<tr><td>${t[0]}</td><td class="r">${M(t[1]*1e6)}</td><td class="r">${MONO_PARAMS[i][1]} m²</td><td class="r">${MONO_PARAMS[i][2].toLocaleString('es-AR')} kWh</td><td class="r">${M(MONO_PARAMS[i][3])}</td></tr>`).join('') +
+    `<tr><td colspan="4">Precio unitario máximo de venta de cosas muebles</td><td class="r">${M(MAX_UNIT_PRICE_GOODS)}</td></tr></table></div>` +
+    `<p><small>Referencia: parámetros publicados desde ${TOP_EFFECTIVE_DATE}. La superficie afectada no se considera, en general, en localidades de hasta 40.000 habitantes, salvo excepciones indicadas por ARCA. También se controla la cantidad de actividades/unidades e importaciones para reventa.</small></p>`;
 
-  let fl = `<span>Simulador Contable Argentino · Progreso guardado automáticamente</span><span>`;
-  if (LINKS.estudio) fl += `<a href="${LINKS.estudio}" target="_blank" rel="noopener">Consultas reales</a>`;
-  if (LINKS.sistema) fl += ` · <a href="${LINKS.sistema}" target="_blank" rel="noopener">Libro de Gestión</a>`;
-  if (LINKS.cafecito) fl += ` · <a href="${LINKS.cafecito}" target="_blank" rel="noopener">☕ Invitar un mate</a>`;
+  let fl = `<span>Simulador Contable Argentino · Edición revisada 16/12/2026 · Guardado local y copia de seguridad disponible</span><span>`;
+  if (LINKS.arcaMono) fl += `<a href="${LINKS.arcaMono}" target="_blank" rel="noopener">Escala ARCA</a>`;
+  if (LINKS.arcaIVA) fl += ` · <a href="${LINKS.arcaIVA}" target="_blank" rel="noopener">IVA Simple</a>`;
+  if (LINKS.arbaIBS) fl += ` · <a href="${LINKS.arbaIBS}" target="_blank" rel="noopener">IIBB Simplificado ARBA</a>`;
+  if (LINKS.estudio) fl += ` · <a href="${LINKS.estudio}" target="_blank" rel="noopener">Contacto</a>`;
   fl += `</span>`;
   $('#footer-links').innerHTML = fl;
 }
@@ -658,13 +911,13 @@ function renderHeader() {
 function openSigModal(firstTime = false) {
   $('#main').innerHTML = `
     <div class="card">
-      <h2>✍️ Configurá tu firma y sello profesional</h2>
-      <p>Dibujá tu firma en el recuadro blanco (con el mouse o el dedo). Vas a usarla para firmar balances y certificaciones.</p>
+      <h2>✍️ Configurá tu firma de simulación</h2>
+      <p>Dibujá una firma ficticia para practicar el flujo del juego. El sello y los documentos generados no tienen validez profesional ni pueden utilizarse en trámites reales.</p>
       <div class="grid2">
         <label>Nombre en el sello
           <input type="text" id="inp-name" value="${S.profName}" maxlength="28">
         </label>
-        <label>Matrícula profesional
+        <label>Identificación ficticia del juego
           <input type="text" id="inp-mat" value="${S.mat}" maxlength="24">
         </label>
       </div>
@@ -719,8 +972,8 @@ function clearCanvas() {
 
 function saveSignature(firstTime) {
   const c = $('#sig-canvas');
-  S.profName = $('#inp-name').value.trim() || 'Cr. J. Díaz';
-  S.mat = $('#inp-mat').value.trim() || 'T° 142 F° 88';
+  S.profName = $('#inp-name').value.trim() || 'J. Díaz';
+  S.mat = $('#inp-mat').value.trim() || 'Matrícula simulada';
   S.sigData = c.toDataURL('image/png');
   save();
   renderHeader();
@@ -736,121 +989,270 @@ function casePortalIva(client) {
   const V = R(20, 80) * 10000;
   const C = R(5, Math.floor(V / 10000) - 3) * 10000;
   const saf = Math.random() < 0.45 ? R(1, 4) * 5000 : 0;
+  const retPerc = Math.random() < 0.55 ? R(1, 5) * 2500 : 0;
+  const pagosCuenta = Math.random() < 0.3 ? R(1, 3) * 2000 : 0;
   const rate = act.iva;
   const df = Math.round(V * (rate / 100));
   const cf = Math.round(C * (rate / 100));
-  const saldo = Math.max(0, df - cf - saf);
+  const saldo = Math.max(0, df - cf - saf - retPerc - pagosCuenta);
 
   return {
-    k: 'Portal IVA · Libro IVA Digital y F.2051',
+    k: 'IVA Simple · Portal IVA y declaración jurada F.2051',
     fee: 16000, pen: 7,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
-    say: 'Te traje los comprobantes de ventas y compras del mes para presentar el Libro IVA Digital y el F.2051 en Portal IVA.',
+    say: 'Te traje los comprobantes del mes. Necesito validar las compras y ventas, registrar las operaciones y presentar IVA Simple (F.2051) en Portal IVA.',
     html: `<div class="doc-paper">
-      <div class="doc-header"><span>ARCA · PORTAL IVA (F.2051)</span><span>Libro IVA Compras y Ventas</span></div>
+      <div class="doc-header"><span>ARCA · IVA SIMPLE / PORTAL IVA</span><span>DDJJ mensual F.2051</span></div>
       <p><b>Actividad declarada:</b> ${act.n}</p>
+      <p><small>Revisá los comprobantes incluidos en el Registro Electrónico de Operaciones y validá los datos antes de determinar el impuesto.</small></p>
       <table>
         <tr><td>Libro IVA Ventas (Neto gravado del período)</td><td class="r">${M(V)}</td></tr>
         <tr><td>Libro IVA Compras (Neto con crédito fiscal)</td><td class="r">${M(C)}</td></tr>
         <tr><td>Saldo a favor técnico período anterior</td><td class="r">${M(saf)}</td></tr>
+        <tr><td>Retenciones y percepciones computables</td><td class="r">${M(retPerc)}</td></tr>
+        <tr><td>Otros pagos a cuenta</td><td class="r">${M(pagosCuenta)}</td></tr>
       </table>
     </div>`,
     f: [
       { l: '1. Alícuota de IVA aplicable según la actividad (%)', o: IVA_RATES.map(r => r + '%'), a: rate + '%' },
       { l: '2. Saldo F.2051 a pagar ($)', o: null, a: saldo }
     ],
-    ex: `Para "${act.n}" aplica IVA del ${rate}%. Débito Fiscal: ${M(df)} − Crédito Fiscal: ${M(cf)}${saf ? ` − Saldo a favor: ${M(saf)}` : ''} = ${M(saldo)} a pagar en F.2051.`,
-    h: `Buscá "${act.n}" en el Nomenclador de Actividades para ver su alícuota de IVA (${rate}%). Luego hacé (Ventas − Compras) × ${rate}% − Saldo a favor.`
+    ex: `En este ejercicio se aplica IVA del ${rate}%. Débito Fiscal: ${M(df)} − Crédito Fiscal: ${M(cf)} − saldo a favor (${M(saf)}) − retenciones/percepciones (${M(retPerc)}) − pagos a cuenta (${M(pagosCuenta)}) = ${M(saldo)} de saldo a ingresar.`,
+    h: `Primero validá los comprobantes de ventas y compras. Luego determiná débito y crédito fiscal y revisá saldos a favor, retenciones, percepciones y pagos a cuenta informados.`
   };
 }
 
 function caseIibb(client) {
+  if (client.tipoPersona === 'humana' && client.reg === 'Monotributista' &&
+      client.iibbRegime === 'Ingresos Brutos Simplificado (ARBA)') {
+    return caseIibbSimplificado(client);
+  }
+
   const act = getAct(client.actId);
   const ingresos = R(30, 120) * 10000;
   const retPer = Math.random() < 0.65 ? R(1, 5) * 3000 : 0;
-  const rate = act.iibb;
-  const impDeterminado = Math.round(ingresos * (rate / 100));
+  const rate = act.iibb; // Alícuota didáctica, no es una alícuota oficial por actividad.
+  const cm = client.iibbRegime === 'Convenio Multilateral';
+  const coef = cm ? 0.62 : 1;
+  const baseJurisdiccion = Math.round(ingresos * coef);
+  const impDeterminado = Math.round(baseJurisdiccion * (rate / 100));
   const saldo = Math.max(0, impDeterminado - retPer);
-
+  const regimenes = [
+    'Contribuyente local ARBA: declarar el 100% de los ingresos en Provincia de Buenos Aires',
+    'Convenio Multilateral: atribuir a Provincia de Buenos Aires según coeficiente',
+    'Ingresos Brutos Simplificado: pagar un fijo y no presentar DDJJ'
+  ];
+  const regimenCorrecto = cm ? regimenes[1] : regimenes[0];
   return {
-    k: 'Liquidación Mensual de Ingresos Brutos (IIBB)',
+    k: cm ? 'Ingresos Brutos · Convenio Multilateral (práctica)' : 'Ingresos Brutos · Contribuyente local ARBA (práctica)',
     fee: 14000, pen: 6,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
-    say: 'Necesito liquidar la declaración jurada mensual de Ingresos Brutos y descontar las retenciones del banco.',
+    tipoPersona: client.tipoPersona, formaJuridica: client.formaJuridica,
+    iibbRegime: client.iibbRegime, jurisdicciones: client.jurisdicciones, actId: client.actId,
+    say: cm
+      ? 'Tengo actividad en más de una provincia. Necesito distribuir los ingresos y determinar la parte atribuible a Buenos Aires.'
+      : 'Trabajo únicamente en Provincia de Buenos Aires. Necesito preparar la liquidación local de Ingresos Brutos.',
     html: `<div class="doc-paper">
-      <div class="doc-header"><span>DECLARACIÓN JURADA IIBB</span><span>Liquidación Mensual</span></div>
-      <p><b>Actividad gravada:</b> ${act.n}</p>
+      <div class="doc-header"><span>INGRESOS BRUTOS · ${cm ? 'CONVENIO MULTILATERAL' : 'ARBA LOCAL'}</span><span>Período mensual ficticio</span></div>
+      <p><b>Actividad:</b> ${act.n}</p>
       <table>
-        <tr><td>Base imponible (Ingresos brutos devengados del mes)</td><td class="r">${M(ingresos)}</td></tr>
-        <tr><td>Retenciones y Percepciones sufridas (SIRCREB / Padrones)</td><td class="r">${M(retPer)}</td></tr>
+        <tr><td>Ingresos brutos totales del período</td><td class="r">${M(ingresos)}</td></tr>
+        ${cm ? `<tr><td>Coeficiente unificado didáctico atribuible a PBA</td><td class="r">62%</td></tr><tr><td>Base atribuible a PBA</td><td class="r">${M(baseJurisdiccion)}</td></tr>` : `<tr><td>Base imponible local simulada</td><td class="r">${M(baseJurisdiccion)}</td></tr>`}
+        <tr><td>Retenciones / percepciones computables</td><td class="r">${M(retPer)}</td></tr>
+      </table>
+      <p><small>La distribución de Convenio Multilateral se simplifica para este ejercicio. La determinación real exige aplicar el régimen y coeficientes que correspondan al contribuyente.</small></p>
+    </div>`,
+    f: [
+      { l: '1. Régimen de IIBB que corresponde al caso', o: SH(regimenes), a: regimenCorrecto },
+      { l: '2. Alícuota didáctica utilizada (%)', o: IIBB_RATES.map(r => r.toFixed(1) + '%'), a: rate.toFixed(1) + '%' },
+      { l: '3. Saldo de IIBB atribuible a PBA ($)', o: null, a: saldo }
+    ],
+    ex: `${regimenCorrecto}. Base para PBA: ${M(baseJurisdiccion)} × ${rate.toFixed(1)}% = ${M(impDeterminado)}. Menos retenciones/percepciones (${M(retPer)}): saldo ${M(saldo)}. La alícuota es solo didáctica.`,
+    h: cm
+      ? 'Cuando hay actividad en más de una jurisdicción puede corresponder Convenio Multilateral. En esta consigna se usa un coeficiente didáctico del 62% para practicar la atribución.'
+      : 'Cuando la actividad se desarrolla solo en Provincia de Buenos Aires y no está en un régimen simplificado, puede corresponder la inscripción local y su DDJJ. Verificá la alícuota real.'
+  };
+}
+
+function caseIibbSimplificado(client) {
+  const act = getAct(client.actId);
+  const idx = Math.max(0, TOP.findIndex(t => t[0] === client.cat));
+  const activityType = act.tipo === 'servicios' ? 'servicios' : 'bienes';
+  const cuotaPBA = IBS_PBA[activityType][idx];
+  const correcto = 'Un pago mensual fijo unificado; sin DDJJ mensuales mientras permanezca adherido';
+  return {
+    k: 'Ingresos Brutos Simplificado · Monotributo Unificado ARBA',
+    fee: 12000, pen: 5,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    tipoPersona: client.tipoPersona, formaJuridica: client.formaJuridica,
+    iibbRegime: client.iibbRegime, jurisdicciones: client.jurisdicciones, actId: client.actId,
+    say: 'Estoy adherido al Monotributo y también al régimen simplificado de Ingresos Brutos de ARBA. ¿Cómo cumplo con el impuesto provincial?',
+    html: `<div class="doc-paper">
+      <div class="doc-header"><span>ARBA · INGRESOS BRUTOS SIMPLIFICADO</span><span>Valores de referencia desde agosto 2026</span></div>
+      <table>
+        <tr><td>Tipo de persona</td><td class="r">Persona humana</td></tr>
+        <tr><td>Monotributo nacional</td><td class="r">Categoría ${client.cat}</td></tr>
+        <tr><td>Actividad</td><td class="r">${activityType === 'servicios' ? 'Servicios' : 'Venta de cosas muebles'}</td></tr>
+        <tr><td>Componente provincial fijo mensual de referencia</td><td class="r"><b>${M(cuotaPBA)}</b></td></tr>
       </table>
     </div>`,
     f: [
-      { l: '1. Alícuota de IIBB correspondiente a la actividad (%)', o: IIBB_RATES.map(r => r.toFixed(1) + '%'), a: rate.toFixed(1) + '%' },
-      { l: '2. Saldo de IIBB a pagar ($)', o: null, a: saldo }
+      { l: '1. ¿Cómo se cumple con el régimen provincial?', o: [correcto, 'Presentar una DDJJ mensual y calcular el impuesto aplicando una alícuota', 'No pagar Ingresos Brutos por estar en Monotributo'], a: correcto },
+      { l: '2. ¿Cuál es el importe provincial fijo mensual de referencia?', o: null, a: cuotaPBA }
     ],
-    ex: `La actividad "${act.n}" tributa ${rate.toFixed(1)}% de IIBB. Impuesto determinado: ${M(impDeterminado)} − Retenciones/Percepciones: ${M(retPer)} = ${M(saldo)} a pagar.`,
-    h: `Consultá la alícuota de IIBB para "${act.n}" en el Nomenclador (${rate.toFixed(1)}%), multiplicala por los ingresos brutos y restale las retenciones.`
+    ex: `ARBA informa un importe fijo mensual por categoría y tipo de actividad. En este caso: ${M(cuotaPBA)} de componente provincial de referencia, integrado al pago unificado. No se presentan DDJJ mensuales mientras se mantenga la adhesión; revisá si hubo períodos previos en régimen general porque puede existir obligación anual.`,
+    h: 'En Buenos Aires, las personas humanas monotributistas que cumplen los requisitos pueden adherir al régimen simplificado. Se paga un fijo mensual junto con el Monotributo y se dejan de presentar DDJJ mensuales mientras se está adherido.'
   };
 }
 
 function caseMonoRecat(client) {
   const act = getAct(client.actId);
-  const sv = act.tipo === 'servicios';
-  const tot = R(6, sv ? 70 : 105) * 1e6 + R(0, 999) * 1e3;
-  const w = Array.from({ length: 12 }, () => R(5, 15));
-  const sw = w.reduce((a, b) => a + b);
-  const m = w.map(x => Math.round(tot * x / sw));
-  const T = m.reduce((a, b) => a + b);
-  let ans = 'Pasa a Responsable Inscripto';
-  for (let i = 0; i <= (sv ? 7 : 10); i++) {
-    if (T / 1e6 <= TOP[i][1]) { ans = 'Categoría ' + TOP[i][0]; break; }
+  const targetIdx = R(0, TOP.length);
+  const min = targetIdx === 0 ? 1 : TOP[targetIdx - 1][1] * 1e6 + 1;
+  const max = targetIdx === TOP.length ? TOP[TOP.length - 1][1] * 1e6 + R(1, 8) * 1000000 : TOP[targetIdx][1] * 1e6;
+  const total = Math.round(min + Math.random() * Math.max(1, max - min));
+  const weights = Array.from({length:12}, () => R(5,15));
+  const sumWeights = weights.reduce((a,b)=>a+b,0);
+  const months = weights.map(x => Math.round(total * x / sumWeights));
+  const totalRounded = months.reduce((a,b)=>a+b,0);
+  const maxTop = TOP[TOP.length - 1][1] * 1e6;
+  let answer;
+  if (totalRounded > maxTop) answer = 'Debe excluirse del Monotributo e inscribirse en el régimen general';
+  else {
+    const found = TOP.find(t => totalRounded <= t[1] * 1e6);
+    answer = `Categoría ${found[0]}`;
   }
+  const options = TOP.map(t => `Categoría ${t[0]}`).concat(['Debe excluirse del Monotributo e inscribirse en el régimen general']);
   return {
-    k: 'Recategorización de Monotributo (ARCA)',
+    k: 'Recategorización de Monotributo · Control de ingresos de 12 meses',
     fee: 12000, pen: 6,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
-    say: `Vengo por la recategorización semestral. Actualmente estoy en Categoría ${client.cat || 'B'} y mi rubro es ${act.tipo}.`,
+    tipoPersona: client.tipoPersona, formaJuridica: client.formaJuridica,
+    iibbRegime: client.iibbRegime, jurisdicciones: client.jurisdicciones, actId: client.actId,
+    say: `Quiero revisar mi categoría. Actualmente estoy en la Categoría ${client.cat} y traje mis comprobantes de los últimos 12 meses.`,
     html: `<div class="doc-paper">
-      <div class="doc-header"><span>ARCA · MIS COMPROBANTES</span><span>Últimos 12 meses (${act.tipo})</span></div>
-      <div class="ch">${m.map((x, i) => `<span>${MES[i]}: ${M(x)}</span>`).join('')}</div>
-      <p><b>Total facturado 12 meses: ${M(T)}</b></p>
+      <div class="doc-header"><span>ARCA · MONOTRIBUTO</span><span>Control de los últimos 12 meses</span></div>
+      <div class="ch">${months.map((x,i)=>`<span>${MES[i]}: ${M(x)}</span>`).join('')}</div>
+      <p><b>Total de ingresos brutos computables: ${M(totalRounded)}</b></p>
+      <p><small>Este ejercicio calcula el encuadre por ingresos. En una revisión real también se controlan los demás parámetros y causales de exclusión.</small></p>
     </div>`,
-    f: [{ l: '¿Qué categoría le corresponde?', o: TOP.map(t => 'Categoría ' + t[0]).concat(['Pasa a Responsable Inscripto']), a: ans }],
-    ex: `Facturó ${M(T)} en 12 meses (${act.tipo}). ${sv ? 'Servicios tienen tope en categoría H.' : 'Bienes llegan hasta categoría K.'} Resultado: ${ans}.`,
-    h: 'Compará el total de 12 meses contra la tabla de topes. Si servicios pasa la H o bienes pasa la K, queda excluido a Responsable Inscripto.'
+    f: [{ l: '¿Cuál es el encuadre por ingresos brutos de los últimos 12 meses?', o: options, a: answer }],
+    ex: totalRounded > maxTop
+      ? `Los ingresos (${M(totalRounded)}) superan el máximo de la categoría K de referencia (${M(maxTop)}). Corresponde evaluar la exclusión y el pase al régimen general.`
+      : `Los ingresos de 12 meses (${M(totalRounded)}) se ubican en ${answer}, según la escala de referencia desde ${TOP_EFFECTIVE_DATE}.`,
+    h: 'Sumá los últimos 12 meses, no solo el año calendario. Buscá la primera categoría cuyo tope sea igual o superior al total. Si supera K, evaluá la exclusión. Además se revisan otros parámetros.'
   };
 }
 
 function caseMonoControl(client) {
   const act = getAct(client.actId);
-  const catIdx = R(0, act.tipo === 'servicios' ? 6 : 8);
-  const catLetter = TOP[catIdx][0];
-  const topeAnual = TOP[catIdx][1] * 1e6;
-  const pasado = Math.random() < 0.55;
-  const fact12m = pasado
-    ? Math.round(topeAnual * (1.05 + Math.random() * 0.2))
-    : Math.round(topeAnual * (0.65 + Math.random() * 0.25));
+  const currentIdx = Math.max(0, TOP.findIndex(t => t[0] === client.cat));
+  const currentLimit = TOP[currentIdx][1] * 1e6;
+  const maxLimit = TOP[TOP.length - 1][1] * 1e6;
+  const currentParam = MONO_PARAMS[currentIdx];
+  const maxParam = MONO_PARAMS[MONO_PARAMS.length - 1];
+  let fact12m = Math.round(currentLimit * (0.45 + Math.random() * 0.35));
+  let superficie = Math.max(1, Math.round(currentParam[1] * 0.7));
+  let energia = Math.round(currentParam[2] * 0.7);
+  let alquiler = Math.round(currentParam[3] * 0.7);
+  let precioUnitario = act.tipo === 'bienes' ? Math.round(MAX_UNIT_PRICE_GOODS * 0.65) : null;
+  let importoReventa = false, actividades = R(1,3), unidades = R(1,3);
+  const superficieAplica = Math.random() >= 0.25; // Excepción general para localidades de hasta 40.000 habitantes.
+  let motivoExclusion = '';
+  const scenario = R(0,4);
 
-  const ans = pasado
-    ? 'Superó el tope de su categoría: debe recategorizarse'
-    : 'Está dentro del parámetro de su categoría actual';
+  if (scenario === 1 && currentIdx < TOP.length - 1) {
+    const targetIdx = R(currentIdx + 1, TOP.length - 1);
+    fact12m = Math.round(TOP[currentIdx][1] * 1e6 + Math.random() * (TOP[targetIdx][1] - TOP[currentIdx][1]) * 1e6);
+  } else if (scenario === 2 || (scenario === 1 && currentIdx === TOP.length - 1)) {
+    fact12m = Math.round(maxLimit + R(1, 15) * 1000000);
+    motivoExclusion = 'supera el máximo de ingresos brutos de la categoría K';
+  } else if (scenario === 3) {
+    const exclusionType = R(0, 3);
+    if (exclusionType === 0) {
+      importoReventa = true;
+      motivoExclusion = 'realizó importaciones para comercialización posterior en los últimos 12 meses';
+    } else if (exclusionType === 1 && act.tipo === 'bienes') {
+      precioUnitario = Math.round(MAX_UNIT_PRICE_GOODS + R(1, 20) * 10000);
+      motivoExclusion = 'el precio unitario máximo de venta de cosas muebles supera el límite';
+    } else if (exclusionType === 2) {
+      actividades = 4;
+      motivoExclusion = 'desarrolla más de tres actividades simultáneas';
+    } else {
+      unidades = 4;
+      motivoExclusion = 'posee más de tres unidades de explotación';
+    }
+  } else if (scenario === 4 && currentIdx < TOP.length - 1) {
+    const targetIdx = R(currentIdx + 1, TOP.length - 1);
+    const candidates = [];
+    if (MONO_PARAMS[targetIdx][1] > currentParam[1] && superficieAplica) candidates.push('superficie');
+    if (MONO_PARAMS[targetIdx][2] > currentParam[2]) candidates.push('energia');
+    if (MONO_PARAMS[targetIdx][3] > currentParam[3]) candidates.push('alquiler');
+    if (candidates.length) {
+      const chosen = P(candidates);
+      if (chosen === 'superficie') superficie = currentParam[1] + R(1, Math.max(1, MONO_PARAMS[targetIdx][1] - currentParam[1]));
+      if (chosen === 'energia') energia = currentParam[2] + R(1, Math.max(1, MONO_PARAMS[targetIdx][2] - currentParam[2]));
+      if (chosen === 'alquiler') alquiler = Math.round(currentParam[3] + Math.random() * (MONO_PARAMS[targetIdx][3] - currentParam[3]));
+    } else {
+      fact12m = Math.round(currentLimit * 1.1);
+    }
+  }
 
+  const hardExclusion = fact12m > maxLimit || importoReventa || actividades > 3 || unidades > 3 ||
+    (precioUnitario !== null && precioUnitario > MAX_UNIT_PRICE_GOODS) ||
+    (superficieAplica && superficie > maxParam[1]) || energia > maxParam[2] || alquiler > maxParam[3];
+  const categoryFor = (value, column) => {
+    const idx = MONO_PARAMS.findIndex(row => value <= row[column]);
+    return idx < 0 ? MONO_PARAMS.length - 1 : idx;
+  };
+  const incomeIndex = TOP.findIndex(t => fact12m <= t[1] * 1e6);
+  const requiredIdx = Math.max(
+    incomeIndex < 0 ? TOP.length - 1 : incomeIndex,
+    superficieAplica ? categoryFor(superficie, 1) : 0,
+    categoryFor(energia, 2),
+    categoryFor(alquiler, 3)
+  );
+  let answer;
+  if (hardExclusion) answer = 'Debe excluirse del Monotributo e inscribirse en el régimen general';
+  else if (requiredIdx > currentIdx) answer = `Debe recategorizarse a Categoría ${TOP[requiredIdx][0]}`;
+  else answer = 'Puede mantener la categoría actual';
+
+  const options = [
+    'Puede mantener la categoría actual',
+    ...TOP.map(t => `Debe recategorizarse a Categoría ${t[0]}`),
+    'Debe excluirse del Monotributo e inscribirse en el régimen general'
+  ];
   return {
-    k: 'Auditoría Preventiva de Parámetros Monotributo',
-    fee: 11000, pen: 5,
-    cid: client.cid, av: client.av, nm: client.nm, reg: 'Monotributista', cat: catLetter, actName: act.n,
-    say: `Estoy inscripto en la Categoría ${catLetter} del Monotributo y quiero saber si me pasé del tope con lo que facturé este año.`,
+    k: 'Control integral de parámetros y exclusiones del Monotributo',
+    fee: 13000, pen: 6,
+    cid: client.cid, av: client.av, nm: client.nm, reg: 'Monotributista', cat: client.cat, actName: act.n,
+    tipoPersona: client.tipoPersona, formaJuridica: client.formaJuridica,
+    iibbRegime: client.iibbRegime, jurisdicciones: client.jurisdicciones, actId: client.actId,
+    say: `Estoy en Categoría ${client.cat}. ¿Podés revisar si sigo cumpliendo todos los parámetros del Monotributo?`,
     html: `<div class="doc-paper">
-      <div class="doc-header"><span>CONTROL DE EXCLUSIÓN / RECATEGORIZACIÓN</span><span>Categoría Actual: ${catLetter}</span></div>
+      <div class="doc-header"><span>CONTROL DE PARÁMETROS ARCA</span><span>Categoría actual ${client.cat}</span></div>
       <table>
-        <tr><td>Categoría vigente declarada</td><td class="r"><b>Categoría ${catLetter}</b></td></tr>
-        <tr><td>Ingresos brutos acumulados últimos 12 meses</td><td class="r"><b>${M(fact12m)}</b></td></tr>
+        <tr><td>Ingresos brutos últimos 12 meses</td><td class="r"><b>${M(fact12m)}</b></td></tr>
+        <tr><td>Tope de ingresos de la categoría actual</td><td class="r">${M(currentLimit)}</td></tr>
+        <tr><td>Superficie afectada</td><td class="r">${superficieAplica ? `${superficie} m²` : `${superficie} m² (no computable en este supuesto)`}</td></tr>
+        <tr><td>Tope de superficie de la categoría</td><td class="r">${currentParam[1]} m²</td></tr>
+        <tr><td>Energía eléctrica anual</td><td class="r">${energia.toLocaleString('es-AR')} kWh</td></tr>
+        <tr><td>Tope de energía de la categoría</td><td class="r">${currentParam[2].toLocaleString('es-AR')} kWh</td></tr>
+        <tr><td>Alquiler devengado anual</td><td class="r">${M(alquiler)}</td></tr>
+        <tr><td>Tope de alquiler de la categoría</td><td class="r">${M(currentParam[3])}</td></tr>
+        <tr><td>Precio unitario máximo de venta (bienes)</td><td class="r">${precioUnitario === null ? 'No aplica' : M(precioUnitario)}</td></tr>
+        <tr><td>Actividades / unidades de explotación</td><td class="r">${actividades} / ${unidades}</td></tr>
+        <tr><td>Importaciones para reventa en últimos 12 meses</td><td class="r">${importoReventa ? 'Sí' : 'No'}</td></tr>
       </table>
+      <p><small>La superficie puede no computar en localidades de hasta 40.000 habitantes, salvo excepciones.</small></p>
     </div>`,
-    f: [{ l: 'Diagnóstico tributario', o: ['Está dentro del parámetro de su categoría actual', 'Superó el tope de su categoría: debe recategorizarse'], a: ans }],
-    ex: `El tope anual de la Categoría ${catLetter} es ${M(topeAnual)} y facturó ${M(fact12m)}. ${ans}.`,
-    h: `Fijate en la tabla de topes cuánto permite facturar la Categoría ${catLetter} (${M(topeAnual)}) y comparalo con sus ingresos.`
+    f: [{ l: 'Diagnóstico del encuadre', o: SH(options), a: answer }],
+    ex: hardExclusion
+      ? `Se detectó una causal de exclusión: ${motivoExclusion || 'se superó un parámetro máximo excluyente'}. Corresponde evaluar el pase al régimen general.`
+      : requiredIdx > currentIdx
+        ? `El parámetro que exige mayor categoría es superior al límite actual. Por los datos simulados, corresponde recategorizar a Categoría ${TOP[requiredIdx][0]}.`
+        : `Los parámetros informados no superan los límites de la Categoría ${client.cat} en este supuesto. Puede mantener la categoría actual.`,
+    h: 'Revisá los topes de ingresos, superficie cuando corresponda, energía, alquiler anual, precio unitario máximo de bienes, cantidad de actividades y unidades, e importaciones para reventa. La categoría debe contemplar el parámetro que exija mayor encuadre; algunas causales implican exclusión.'
   };
 }
 
@@ -871,7 +1273,8 @@ function caseAsiento(client) {
 
 function caseClasif(client) {
   const act = getAct(client.actId);
-  const c = SH(CL).slice(0, 3);
+  // Una cuenta aleatoria de cada grupo para practicar todo el plan de cuentas.
+  const c = SH(TY.map((_, group) => P(CL.filter(x => x[1] === group))));
   return {
     k: 'Clasificación en el Plan de Cuentas',
     fee: 9000, pen: 4,
@@ -975,19 +1378,27 @@ function caseEtica(client) {
     say: e,
     html: '<p>Recordá la Ley Penal Tributaria (Ley 27.430) y las normas del Consejo Profesional.</p>',
     f: [{ l: '¿Cómo actuás?', o: SH(o), a: o[0] }],
-    ex: 'Participar en evasión o certificar datos falsos expone tu matrícula a suspensión y responsabilidad solidaria.',
+    ex: 'Participar en maniobras evasivas o certificar datos falsos puede generar responsabilidades tributarias, profesionales y penales, según la conducta y la normativa aplicable.',
     h: 'La integridad profesional protege tu matrícula y la continuidad del estudio.'
   };
 }
 
 function buildCaseForClient(client) {
-  if (client.reg === 'Monotributista') {
+  normalizeClient(client);
+  let result;
+  if (client.reg === 'Monotributista' && client.tipoPersona === 'humana') {
     const generators = [caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica];
-    return P(generators)(client);
+    result = P(generators)(client);
   } else {
     const generators = [casePortalIva, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica];
-    return P(generators)(client);
+    result = P(generators)(client);
   }
+  result.tipoPersona = client.tipoPersona;
+  result.formaJuridica = client.formaJuridica;
+  result.iibbRegime = client.iibbRegime;
+  result.jurisdicciones = client.jurisdicciones;
+  result.actId = client.actId;
+  return result;
 }
 
 /* ==========================================================================
@@ -995,60 +1406,56 @@ function buildCaseForClient(client) {
    ========================================================================== */
 function resumeGame() {
   if (S.over) return fin();
-  if (!S.sigData && S.day === 1 && S.xp === 0 && phase === 'intro') {
-    return openSigModal(true);
-  }
+  if (!S.sigData && S.day === 1 && S.xp === 0 && phase === 'intro') return openSigModal(true);
   renderHeader();
   if (phase === 'work' && D && D.q && D.i < D.q.length) {
     show();
   } else if (phase === 'close') {
     renderCloseScreen();
+  } else if (phase === 'intro' && D && Array.isArray(D.q) && D.q.length) {
+    renderDayIntro(); // reanuda el mismo día y conserva clientes/cola generados
   } else {
     startNewDay();
   }
 }
 
-function startNewDay() {
-  if (S.over) return fin();
-  if (!S.sigData && S.day === 1 && S.xp === 0) {
-    return openSigModal(true);
-  }
-
-  while (S.clients.length < 3) {
-    S.clients.push(makeClient());
-  }
-
-  const ev = S.day === 1 ? EVENTOS[3] : P(EVENTOS);
-  const extraClients = (hasStaff('pas') ? 2 : 0) + (hasStaff('aux') ? 2 : 0) + (hasStaff('jun') ? 3 : 0);
-  const n = 4 + extraClients;
-
-  const q = [];
-  const shuffledRoster = SH([...S.clients]);
-  for (let i = 0; i < n; i++) {
-    let cl;
-    if (i < shuffledRoster.length && Math.random() < 0.75) {
-      cl = shuffledRoster[i];
-    } else {
-      cl = makeClient();
-      cl.isWalkIn = true;
-    }
-    q.push(buildCaseForClient(cl));
-  }
-
-  D = { q, i: 0, fees: 0, log: [], ok: 0, bad: 0, ev, answered: false, lastHtml: '' };
-  phase = 'intro';
-  save();
-  renderHeader();
-
+function renderDayIntro() {
+  const n = D && D.q ? D.q.length : 0;
+  const ev = D && D.ev ? D.ev : EVENTOS[3];
   $('#main').innerHTML = `
     <div class="card">
       <h2>Día ${S.day} en el Estudio</h2>
       <div class="event-banner">${ev.t}</div>
-      <p>Hoy tenés <b>${n} clientes</b> en sala de espera (entre clientes fijos de tu cartera y consultas nuevas de Monotributistas y Responsables Inscriptos).</p>
-      ${S.unpaid.length ? `<p class="neg">⚠️ Tenés ${S.unpaid.length} boleta(s) vencida(s) del día anterior que deberás pagar hoy al cierre.</p>` : ''}
+      <p>Hoy tenés <b>${n} clientes</b> en sala de espera, entre la cartera fija y nuevas consultas de personas humanas y jurídicas.</p>
+      <p><small>Recordá identificar el tipo de persona, el régimen tributario y la jurisdicción antes de resolver cada caso.</small></p>
+      ${S.unpaid.length ? `<p class="neg">⚠️ Tenés ${S.unpaid.length} boleta(s) pendiente(s) del día anterior.</p>` : ''}
       <button onclick="beginWork()">Abrir atención al público</button>
     </div>
   `;
+}
+
+function startNewDay() {
+  if (S.over) return fin();
+  if (!S.sigData && S.day === 1 && S.xp === 0) return openSigModal(true);
+
+  S.clients = S.clients.map(normalizeClient);
+  while (S.clients.length < 3) S.clients.push(makeClient());
+  const ev = S.day === 1 ? EVENTOS[3] : P(EVENTOS);
+  const extraClients = (hasStaff('pas') ? 2 : 0) + (hasStaff('aux') ? 2 : 0) + (hasStaff('jun') ? 3 : 0);
+  const n = 4 + extraClients;
+  const q = [];
+  const shuffledRoster = SH([...S.clients]);
+  for (let i = 0; i < n; i++) {
+    let cl;
+    if (i < shuffledRoster.length && Math.random() < 0.75) cl = shuffledRoster[i];
+    else { cl = makeClient(); cl.isWalkIn = true; }
+    q.push(buildCaseForClient(cl));
+  }
+  D = { q, i: 0, fees: 0, log: [], ok: 0, bad: 0, ev, answered: false, lastHtml: '', draft: [] };
+  phase = 'intro';
+  save();
+  renderHeader();
+  renderDayIntro();
 }
 
 function beginWork() {
@@ -1061,7 +1468,10 @@ function show() {
   const t = D.q[D.i];
   const regBadge = t.reg === 'Monotributista'
     ? `<span class="badge mono">Monotributo Cat. ${t.cat}</span>`
-    : `<span class="badge ri">Responsable Inscripto</span>`;
+    : `<span class="badge ri">Responsable Inscripto · Régimen general</span>`;
+  const personBadge = t.tipoPersona === 'juridica'
+    ? `<span class="badge person-badge">Persona jurídica · ${t.formaJuridica || 'Sociedad'}</span>`
+    : '<span class="badge person-badge">Persona humana</span>';
 
   const fh = t.f.map((f, i) => `
     <label>${f.l}
@@ -1082,7 +1492,8 @@ function show() {
         <div class="av">${t.av}</div>
         <div class="say">
           <div class="client-meta">
-            <b>${t.nm}</b> ${regBadge} <span class="badge">${t.actName}</span>
+            <b>${t.nm}</b> ${personBadge} ${regBadge} <span class="badge">${t.actName}</span>
+            <span class="badge">IIBB: ${t.iibbRegime || 'A revisar'}</span>
           </div>
           "${t.say}"
         </div>
@@ -1096,6 +1507,20 @@ function show() {
     </div>
   `;
 
+  if (D.draft && !D.answered) {
+    t.f.forEach((f, i) => {
+      const field = $('#f' + i);
+      if (field && D.draft[i] !== undefined) field.value = D.draft[i];
+    });
+    t.f.forEach((f, i) => {
+      const field = $('#f' + i);
+      if (field) {
+        const persistDraft = () => { D.draft[i] = field.value; save(); };
+        field.addEventListener('input', persistDraft);
+        field.addEventListener('change', persistDraft);
+      }
+    });
+  }
   if (D.answered && D.lastHtml) {
     $('#go').disabled = true;
     t.f.forEach((f, i) => $('#f' + i).disabled = true);
@@ -1110,9 +1535,9 @@ function stampDocument() {
     <div class="stamp-area">
       <div style="text-align:center">
         ${S.sigData ? `<img src="${S.sigData}" style="max-height:48px;display:block;margin:0 auto">` : ''}
-        <small style="border-top:1px solid var(--ink);padding-top:2px;display:block">Firma del Profesional</small>
+        <small style="border-top:1px solid var(--ink);padding-top:2px;display:block">Firma ficticia · Simulación</small>
       </div>
-      <div class="stamp-box">${S.profName}<br>${S.mat}</div>
+      <div class="stamp-box">SIMULACIÓN<br>${S.profName}<br>${S.mat}</div>
     </div>
   `;
 }
@@ -1162,10 +1587,12 @@ function deliver() {
         churnMsg = `<div class="churn-alert gain">🤝 ¡${t.nm} quedó muy conforme y te recomendó un nuevo cliente fijo: <b>${nuevo.nm}</b> (${nuevo.reg})!</div>`;
       }
     } else {
-      const nuevoFijo = {
-        cid: t.cid, av: t.av, nm: t.nm, reg: t.reg, cat: t.cat,
-        actId: ACTIVIDADES.find(a => a.n === t.actName)?.id || 'com', sat: 100
-      };
+      const nuevoFijo = normalizeClient({
+        cid: t.cid, av: t.av, nm: t.nm, tipoPersona: t.tipoPersona,
+        formaJuridica: t.formaJuridica, reg: t.reg, cat: t.cat,
+        iibbRegime: t.iibbRegime, jurisdicciones: t.jurisdicciones,
+        actId: t.actId || ACTIVIDADES.find(a => a.n === t.actName)?.id || 'com', sat: 100
+      });
       S.clients.push(nuevoFijo);
       churnMsg = `<div class="churn-alert gain">✨ ¡Excelente atención! <b>${t.nm}</b> (${t.reg}) se sumó como cliente fijo de tu estudio.</div>`;
     }
@@ -1189,6 +1616,7 @@ function deliver() {
 
   const nextBtn = `<button onclick="nextClient()">${D.i + 1 < D.q.length ? 'Siguiente cliente' : 'Cerrar el estudio y pagar servicios'}</button>`;
   D.answered = true;
+  D.draft = [];
   D.lastHtml = m + nextBtn;
 
   $('#go').disabled = true;
@@ -1202,6 +1630,7 @@ function nextClient() {
   D.i++;
   D.answered = false;
   D.lastHtml = '';
+  D.draft = [];
   if (S.rep <= 0) {
     S.over = 'El Consejo Profesional suspendió tu matrícula por acumulación de errores graves.';
     save();
@@ -1263,9 +1692,17 @@ function payBill(idx) {
 }
 
 function payAllBills() {
-  dayBills.forEach((b, i) => {
-    if (!b.paid && S.cash >= b.amt) payBill(i);
+  let changed = false;
+  dayBills.forEach(b => {
+    if (!b.paid && S.cash >= b.amt) {
+      S.cash -= b.amt;
+      b.paid = true;
+      D.log.push({ cta:b.c, debe:b.amt, haber:0 });
+      D.log.push({ cta:'   a Caja', debe:0, haber:b.amt });
+      changed = true;
+    }
   });
+  if (changed) { save(); renderHeader(); renderCloseScreen(); }
 }
 
 function renderCloseScreen() {
@@ -1321,6 +1758,12 @@ function renderCloseScreen() {
           <tr class="tot"><td>Sumas Iguales</td><td class="r">${M(totDebe)}</td><td class="r">${M(totHaber)}</td></tr>
         </table>
       </div>
+    </div>
+
+    <div class="card">
+      <h3>📈 Historial de gestión</h3>
+      ${S.history.length ? `<table><tr><th>Día</th><th class="r">Honorarios</th><th class="r">Gastos pagados</th><th class="r">Neto</th><th class="r">Bien/Mal</th></tr>${S.history.slice(-8).reverse().map(h => `<tr><td>${h.day}</td><td class="r">${M(h.fees)}</td><td class="r">${M(h.expenses)}</td><td class="r">${M(h.net)}</td><td class="r">${h.ok}/${h.bad}</td></tr>`).join('')}</table>` : '<p><small>El historial se completa al cerrar cada jornada.</small></p>'}
+      <p><small>La caja muestra el efectivo disponible. El resultado diario compara honorarios con los pagos registrados; no equivale a un estado contable completo.</small></p>
     </div>
 
     <div class="grid2">
@@ -1379,7 +1822,17 @@ function buyUpgrade(id) {
   renderCloseScreen();
 }
 
+function registerDayHistory() {
+  if (!Array.isArray(S.history)) S.history = [];
+  if (S.history.some(h => h.day === S.day)) return;
+  const paid = dayBills.filter(b => b.paid).reduce((a,b) => a + b.amt, 0);
+  S.history.push({ day:S.day, fees:D?.fees || 0, expenses:paid, net:(D?.fees || 0)-paid,
+    ok:D?.ok || 0, bad:D?.bad || 0, clients:S.clients.length, reputation:S.rep });
+  if (S.history.length > 90) S.history = S.history.slice(-90);
+}
+
 function advanceNextDay() {
+  registerDayHistory();
   const stillUnpaid = dayBills.filter(b => !b.paid);
   if (stillUnpaid.some(b => b.overdue)) {
     S.over = 'Te cortaron los servicios y te desalojaron por acumular boletas vencidas impagas.';
@@ -1408,6 +1861,8 @@ function fin() {
 
 load();
 resumeGame();
+window.addEventListener('beforeunload', () => save());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
 </script>
 </body>
 </html>
