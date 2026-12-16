@@ -17,7 +17,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",sans-serif}
-.w{max-width:920px;margin:0 auto;padding:12px}
+.w{max-width:960px;margin:0 auto;padding:12px 12px 72px}
 h1,h2,h3,h4{font-family:"Iowan Old Style",Georgia,serif;margin:.2em 0}
 .top-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:10px}
@@ -32,8 +32,10 @@ h1,h2,h3,h4{font-family:"Iowan Old Style",Georgia,serif;margin:.2em 0}
   display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px
 }
 .studio-info{flex:1;min-width:220px}
-.studio-items{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.badge{background:var(--card);border:1px solid var(--line);padding:4px 9px;border-radius:20px;font-size:.85em;display:inline-flex;align-items:center;gap:5px}
+.studio-items{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.badge{background:var(--card);border:1px solid var(--line);padding:3px 9px;border-radius:20px;font-size:.83em;display:inline-flex;align-items:center;gap:5px}
+.badge.ri{border-color:var(--acc);color:var(--acc);font-weight:600}
+.badge.mono{border-color:var(--gold);color:var(--gold);font-weight:600}
 .sig-preview{background:var(--paper);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;text-align:center}
 .sig-preview img{max-height:42px;display:block;margin:0 auto}
 .sig-preview small{font-size:.75em;color:var(--mut)}
@@ -42,11 +44,12 @@ h1,h2,h3,h4{font-family:"Iowan Old Style",Georgia,serif;margin:.2em 0}
 .desk{display:flex;gap:12px;align-items:flex-start;margin:10px 0}
 .av{font-size:3em;line-height:1;background:var(--bg);padding:8px;border-radius:12px;border:1px solid var(--line)}
 .say{background:var(--bg);border-radius:10px;padding:10px 14px;flex:1;border-left:4px solid var(--acc)}
+.client-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;align-items:center}
 .doc-paper{
   background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:14px;margin:10px 0;
   box-shadow:0 2px 6px rgba(0,0,0,.06);position:relative
 }
-.doc-header{border-bottom:2px solid var(--line);padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between;font-size:.85em;color:var(--mut)}
+.doc-header{border-bottom:2px solid var(--line);padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:.84em;color:var(--mut);font-weight:600}
 .stamp-area{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:flex-end;align-items:center;gap:14px}
 .stamp-box{border:2px solid var(--acc);color:var(--acc);padding:4px 10px;border-radius:4px;font-size:.78em;font-weight:700;text-transform:uppercase;transform:rotate(-2deg);text-align:center}
 
@@ -66,6 +69,42 @@ button.ok{background:var(--ok)}
 button.gold{background:var(--gold);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
 
+/* Calculadora flotante */
+.calc-fab{
+  position:fixed;right:16px;bottom:16px;z-index:900;
+  background:var(--acc);color:#fff;border:2px solid rgba(255,255,255,.25);
+  border-radius:50px;padding:10px 16px;box-shadow:0 6px 18px rgba(0,0,0,.25);
+  display:flex;align-items:center;gap:6px;font-size:.95em;margin:0
+}
+.calc-modal{
+  position:fixed;right:16px;bottom:68px;z-index:950;width:276px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 10px 28px rgba(0,0,0,.28);padding:12px;display:none
+}
+.calc-modal.open{display:block}
+.calc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.calc-top b{font-size:.92em;color:var(--acc)}
+.calc-close{
+  background:var(--bg);color:var(--ink);border:1px solid var(--line);
+  padding:2px 8px;border-radius:6px;font-size:.85em;margin:0
+}
+.calc-screen{
+  background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:8px 10px;text-align:right;margin-bottom:8px;font-family:ui-monospace,Consolas,monospace
+}
+.calc-hist{font-size:.76em;color:var(--mut);min-height:1.2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calc-val{font-size:1.35em;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calc-tools{display:flex;gap:6px;margin-bottom:8px}
+.calc-tools button{flex:1;padding:5px 8px;font-size:.78em;margin:0}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.calc-grid button{
+  margin:0;padding:10px 0;font-size:1em;border-radius:7px;
+  background:var(--bg);color:var(--ink);border:1px solid var(--line)
+}
+.calc-grid button.op{background:rgba(15,92,122,.14);color:var(--acc);font-weight:700}
+.calc-grid button.eq{background:var(--ok);color:#fff;border:0}
+.calc-grid button.clr{background:rgba(192,57,43,.14);color:var(--bad)}
+
 /* Canvas de firma */
 canvas.sig-pad{
   background:#fff;border:2px dashed var(--acc);border-radius:8px;
@@ -73,14 +112,17 @@ canvas.sig-pad{
 }
 
 /* Tablas y listas */
-table{border-collapse:collapse;width:100%;font-size:.92em;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:.91em;margin:6px 0}
 td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 td.r,th.r{text-align:right}
 tr.tot td{border-top:2px solid var(--ink);font-weight:700}
 .ch{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.ch span{background:var(--bg);border:1px solid var(--line);padding:3px 8px;border-radius:6px;font-size:.86em}
+.ch span{background:var(--bg);border:1px solid var(--line);padding:3px 8px;border-radius:6px;font-size:.85em}
 .fb{border-left:5px solid var(--ok);padding:10px 14px;background:var(--bg);border-radius:6px;margin-top:12px}
 .fb.n{border-color:var(--bad)}
+.churn-alert{margin-top:8px;padding:7px 10px;border-radius:6px;font-size:.9em;font-weight:600}
+.churn-alert.lost{background:rgba(192,57,43,.15);color:var(--bad);border:1px solid var(--bad)}
+.churn-alert.gain{background:rgba(27,127,76,.15);color:var(--ok);border:1px solid var(--ok)}
 .event-banner{background:rgba(184,122,16,.15);border:1px solid var(--gold);padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:.92em}
 .hint{color:var(--gold);font-weight:600;font-size:.92em}
 .pos{color:var(--ok);font-weight:600}.neg{color:var(--bad);font-weight:600}
@@ -88,6 +130,8 @@ tr.tot td{border-top:2px solid var(--ink);font-weight:700}
 .shop-row{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
 .bill-row{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--bg);padding:8px 12px;border-radius:8px;margin-bottom:6px;border-left:4px solid var(--gold)}
 .bill-row.paid{border-left-color:var(--ok);opacity:.75}
+.roster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:8px}
+.roster-card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88em}
 details{margin:8px 0}summary{cursor:pointer;font-weight:600}
 .footer-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;font-size:.88em;color:var(--mut);margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 .footer-links a{color:var(--acc);text-decoration:none;font-weight:600}
@@ -99,6 +143,7 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
   <div class="top-head">
     <h1>Contador Argentino</h1>
     <div>
+      <button class="s" onclick="toggleCalc()">🧮 Calculadora</button>
       <button class="s" onclick="openSigModal()">✍️ Mi Firma</button>
       <button class="s" onclick="reset()">Reiniciar</button>
     </div>
@@ -109,12 +154,24 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
   <div id="main"></div>
 
   <details class="card">
+    <summary>📋 Nomenclador de Actividades: Alícuotas de IVA e Ingresos Brutos (IIBB)</summary>
+    <p><small>Consultá esta tabla antes de liquidar <b>Portal IVA (F.2051)</b> o <b>Ingresos Brutos (ARBA / CM)</b> según la actividad del cliente:</small></p>
+    <div id="tabla-actividades"></div>
+  </details>
+
+  <details class="card">
+    <summary>👥 Cartera Actual de Clientes del Estudio (<span id="roster-count">0</span>)</summary>
+    <p><small>Si resolvés bien sus trámites, siguen en tu estudio y te recomiendan nuevos clientes. Si te equivocás, se enojan y se van a otro contador.</small></p>
+    <div class="roster-grid" id="roster-list"></div>
+  </details>
+
+  <details class="card">
     <summary>📘 Guía rápida de contabilidad y liquidación</summary>
-    <p><b>Ecuación patrimonial:</b> Activo = Pasivo + Patrimonio Neto.</p>
-    <p><b>Partida doble (Debe / Haber):</b> El Activo y los Gastos aumentan por el Debe. El Pasivo, el Patrimonio Neto y los Ingresos aumentan por el Haber. En todo asiento: <b>Total Debe = Total Haber</b>.</p>
-    <p><b>IVA (21%):</b> Saldo a pagar = IVA Débito Fiscal (ventas) − IVA Crédito Fiscal (compras) − Saldo a favor técnico anterior.</p>
-    <p><b>Sueldos (Cargas sociales empleado):</b> Sobre el sueldo bruto se retiene el 17% (11% Jubilación + 3% Ley 19.032 PAMI + 3% Obra Social). Neto = Bruto × 0,83.</p>
-    <p><b>Monotributo:</b> Se suman los ingresos brutos de los últimos 12 meses. Servicios llegan hasta la categoría H; venta de bienes hasta la K.</p>
+    <p><b>Portal IVA (Libro IVA Digital + F.2051):</b> Se cargan los Libros IVA Ventas y Compras. Saldo a pagar = Débito Fiscal (Ventas × Alícuota IVA) − Crédito Fiscal (Compras × Alícuota IVA) − Saldo a favor técnico anterior.</p>
+    <p><b>Ingresos Brutos (IIBB):</b> Impuesto provincial sobre la facturación bruta mensual. Saldo a pagar = (Ingresos Brutos del mes × Alícuota IIBB de la actividad) − Retenciones y Percepciones sufridas (SIRCREB / ARBA).</p>
+    <p><b>Monotributo:</b> Se evalúan los ingresos brutos acumulados de los últimos 12 meses. Servicios llegan hasta categoría H; venta de bienes hasta categoría K.</p>
+    <p><b>Partida doble (Debe / Haber):</b> Activo y Gastos aumentan por el Debe. Pasivo, Patrimonio Neto e Ingresos aumentan por el Haber. <b>Total Debe = Total Haber</b>.</p>
+    <p><b>Sueldos (Ley 20.744):</b> Retenciones al trabajador del 17% (11% Jubilación + 3% Ley 19.032 + 3% Obra Social). Neto = Bruto × 0,83.</p>
   </details>
 
   <details class="card">
@@ -126,9 +183,52 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
   <div class="footer-links" id="footer-links"></div>
 </div>
 
+<!-- Botón flotante y ventana de Calculadora Contable -->
+<button class="calc-fab" onclick="toggleCalc()" title="Abrir o cerrar calculadora">🧮 Calculadora</button>
+<div class="calc-modal" id="calc-modal" role="dialog" aria-label="Calculadora Contable">
+  <div class="calc-top">
+    <b>🧮 Calculadora del Estudio</b>
+    <button class="calc-close" onclick="toggleCalc()" title="Cerrar (Esc)">✕</button>
+  </div>
+  <div class="calc-screen">
+    <div class="calc-hist" id="calc-hist"></div>
+    <div class="calc-val" id="calc-val">0</div>
+  </div>
+  <div class="calc-tools">
+    <button class="s" id="btn-copy-calc" onclick="copyCalcResult()">📋 Copiar resultado</button>
+    <button class="s" onclick="insertCalcToInput()">⤵️ Pegar en importe</button>
+  </div>
+  <div class="calc-grid">
+    <button class="clr" onclick="calcClear()">C</button>
+    <button class="op" onclick="calcBack()">⌫</button>
+    <button class="op" onclick="calcPercent()">%</button>
+    <button class="op" onclick="calcOp('/')">÷</button>
+
+    <button onclick="calcDigit('7')">7</button>
+    <button onclick="calcDigit('8')">8</button>
+    <button onclick="calcDigit('9')">9</button>
+    <button class="op" onclick="calcOp('*')">×</button>
+
+    <button onclick="calcDigit('4')">4</button>
+    <button onclick="calcDigit('5')">5</button>
+    <button onclick="calcDigit('6')">6</button>
+    <button class="op" onclick="calcOp('-')">−</button>
+
+    <button onclick="calcDigit('1')">1</button>
+    <button onclick="calcDigit('2')">2</button>
+    <button onclick="calcDigit('3')">3</button>
+    <button class="op" onclick="calcOp('+')">+</button>
+
+    <button onclick="calcDigit('0')">0</button>
+    <button onclick="calcDigit('00')">00</button>
+    <button onclick="calcDot()">.</button>
+    <button class="eq" onclick="calcEq()">=</button>
+  </div>
+</div>
+
 <script>
 /* ==========================================================================
-   CONFIGURACIÓN EDITABLE (ESCALAS ARCA Y LINKS DE MONETIZACIÓN / CONTACTO)
+   CONFIGURACIÓN EDITABLE (ESCALAS ARCA, ALÍCUOTAS POR ACTIVIDAD Y LINKS)
    ========================================================================== */
 const TOP = [
   ['A', 8.99], ['B', 13.18], ['C', 18.47], ['D', 22.93],
@@ -136,12 +236,156 @@ const TOP = [
   ['I', 68.66], ['J', 78.63], ['K', 94.81]
 ];
 
-// Pegá acá tus links reales cuando quieras activar contacto o aportes
+const ACTIVIDADES = [
+  { id: 'com',  n: 'Comercio Minorista (Indumentaria / Bazar / Kiosco)', tipo: 'bienes',    iva: 21,   iibb: 3.0 },
+  { id: 'prof', n: 'Servicios Profesionales y Consultoría (Diseño / IT)', tipo: 'servicios', iva: 21,   iibb: 3.5 },
+  { id: 'agro', n: 'Actividad Agropecuaria (Venta de Granos y Hacienda)', tipo: 'bienes',    iva: 10.5, iibb: 1.5 },
+  { id: 'cons', n: 'Construcción de Vivienda Familiar',                   tipo: 'servicios', iva: 10.5, iibb: 2.5 },
+  { id: 'pan',  n: 'Panadería y Venta de Pan Común / Frutas y Verduras',  tipo: 'bienes',    iva: 10.5, iibb: 2.0 },
+  { id: 'tel',  n: 'Telecomunicaciones y Energía (Comercial)',            tipo: 'servicios', iva: 27,   iibb: 4.0 },
+  { id: 'trans',n: 'Transporte de Cargas y Logística',                    tipo: 'servicios', iva: 21,   iibb: 2.0 },
+  { id: 'fin',  n: 'Intermediación Financiera y Comisiones',              tipo: 'servicios', iva: 21,   iibb: 5.0 }
+];
+
+const IVA_RATES = [10.5, 21, 27];
+const IIBB_RATES = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0];
+
 const LINKS = {
   estudio: 'https://wa.me/5492281590674?text=Hola%20Jerem%C3%ADas,%20vengo%20del%20Simulador%20de%20Contador%20y%20queria%20hacerte%20una%20consulta',
   sistema: 'https://librodegestion.com.ar',
-  cafecito: '' // Ej: 'https://cafecito.app/tuusuario'
+  cafecito: ''
 };
+
+/* ==========================================================================
+   CALCULADORA INTEGRADA DEL ESTUDIO
+   ========================================================================== */
+let cCur = '0', cPrev = null, cOp = null, cResetNext = false;
+
+function toggleCalc() {
+  const m = $('#calc-modal');
+  m.classList.toggle('open');
+}
+
+function updateCalcDisplay() {
+  const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+  $('#calc-hist').textContent = (cPrev !== null && cOp) ? `${cPrev} ${sym[cOp] || cOp}` : '';
+  $('#calc-val').textContent = cCur;
+}
+
+function calcDigit(d) {
+  if (cResetNext) {
+    cCur = (d === '00') ? '0' : d;
+    cResetNext = false;
+  } else if (cCur === '0') {
+    cCur = (d === '00') ? '0' : d;
+  } else if (cCur.length < 14) {
+    cCur += d;
+  }
+  updateCalcDisplay();
+}
+
+function calcDot() {
+  if (cResetNext) {
+    cCur = '0.';
+    cResetNext = false;
+  } else if (!cCur.includes('.')) {
+    cCur += '.';
+  }
+  updateCalcDisplay();
+}
+
+function calcClear() {
+  cCur = '0';
+  cPrev = null;
+  cOp = null;
+  cResetNext = false;
+  updateCalcDisplay();
+}
+
+function calcBack() {
+  if (cResetNext) return;
+  cCur = cCur.length > 1 ? cCur.slice(0, -1) : '0';
+  if (cCur === '-') cCur = '0';
+  updateCalcDisplay();
+}
+
+function compute(a, b, op) {
+  if (op === '+') return a + b;
+  if (op === '-') return a - b;
+  if (op === '*') return a * b;
+  if (op === '/') return b === 0 ? 0 : a / b;
+  return b;
+}
+
+function calcOp(op) {
+  const val = parseFloat(cCur) || 0;
+  if (cPrev !== null && cOp && !cResetNext) {
+    const res = Math.round(compute(cPrev, val, cOp) * 100) / 100;
+    cPrev = res;
+    cCur = String(res);
+  } else {
+    cPrev = val;
+  }
+  cOp = op;
+  cResetNext = true;
+  updateCalcDisplay();
+}
+
+function calcPercent() {
+  const val = parseFloat(cCur) || 0;
+  if (cPrev !== null && cOp) {
+    const pct = Math.round((cPrev * (val / 100)) * 100) / 100;
+    cCur = String(pct);
+  } else {
+    cCur = String(Math.round((val / 100) * 10000) / 10000);
+  }
+  updateCalcDisplay();
+}
+
+function calcEq() {
+  if (cPrev === null || !cOp) return;
+  const val = parseFloat(cCur) || 0;
+  const res = Math.round(compute(cPrev, val, cOp) * 100) / 100;
+  $('#calc-hist').textContent = `${cPrev} ${cOp} ${val} =`;
+  cCur = String(res);
+  $('#calc-val').textContent = cCur;
+  cPrev = null;
+  cOp = null;
+  cResetNext = true;
+}
+
+function copyCalcResult() {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(cCur).catch(() => {});
+  }
+  const btn = $('#btn-copy-calc');
+  btn.textContent = '✓ Copiado';
+  setTimeout(() => { btn.textContent = '📋 Copiar resultado'; }, 1200);
+}
+
+function insertCalcToInput() {
+  const numInputs = Array.from(document.querySelectorAll('#main input[type="number"]:not(:disabled)'));
+  if (numInputs.length > 0) {
+    const target = numInputs[0];
+    target.value = Math.round(parseFloat(cCur) || 0);
+    target.focus();
+  }
+}
+
+document.addEventListener('keydown', e => {
+  const modal = $('#calc-modal');
+  if (!modal || !modal.classList.contains('open')) return;
+  const tag = document.activeElement ? document.activeElement.tagName : '';
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+  if (e.key >= '0' && e.key <= '9') { e.preventDefault(); calcDigit(e.key); }
+  else if (e.key === '.' || e.key === ',') { e.preventDefault(); calcDot(); }
+  else if (['+', '-', '*', '/'].includes(e.key)) { e.preventDefault(); calcOp(e.key); }
+  else if (e.key === '%') { e.preventDefault(); calcPercent(); }
+  else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calcEq(); }
+  else if (e.key === 'Backspace') { e.preventDefault(); calcBack(); }
+  else if (e.key === 'Escape') { e.preventDefault(); toggleCalc(); }
+});
 
 /* ==========================================================================
    UTILIDADES Y DATOS BASE
@@ -162,8 +406,8 @@ const BASE_BILLS = [
 const UPGRADES = [
   { id: 'pc', n: '💻 PC Rápida + Doble Monitor', p: 45000, d: '+15% en honorarios por mayor velocidad' },
   { id: 'imp', n: '🖨️ Impresora Láser y Resmas', p: 30000, d: '+10% en honorarios' },
-  { id: 'cur', n: '📚 Suscripción Doctrina ARCA', p: 40000, d: 'Activa pistas técnicas en todos los casos' },
-  { id: 'car', n: '🪧 Cartel Luminoso en Vereda', p: 35000, d: '+3 puntos de reputación al cerrar el día' },
+  { id: 'cur', n: '📚 Suscripción Doctrina ARCA/ARBA', p: 40000, d: 'Activa pistas técnicas en todos los casos' },
+  { id: 'car', n: '🪧 Cartel Luminoso en Vereda', p: 35000, d: '+3 reputación/día y atrae más clientes nuevos' },
   { id: 'ofi', n: '🏛️ Mudanza a Oficina en el Centro', p: 120000, d: 'Evoluciona el estudio, +25% honorarios y +5 rep/día' }
 ];
 
@@ -174,15 +418,18 @@ const STAFF = [
 ];
 
 const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-const CLIENTES = [
-  ['👩','Marta (Kiosco)'], ['👴','Don Raúl (Ferretería)'], ['👩‍🦰','Lucía (Diseñadora)'],
-  ['👨','Tomás (Transporte)'], ['🧔','Carlos (Taller)'], ['👵','Nené (Mercería)'],
-  ['👨‍🦳','Jorge (Agro)'], ['🧑','Sofía (E-commerce)'], ['👩‍💼','Valeria (SRL)']
+
+const POOL_NOMBRES = [
+  ['👩','Marta Gómez'], ['👴','Don Raúl Pereyra'], ['👩‍🦰','Lucía Fernández'],
+  ['👨','Tomás Sosa'], ['🧔','Carlos Méndez'], ['👵','Nené Castro'],
+  ['👨‍🦳','Jorge Domínguez'], ['🧑','Sofía Ruiz'], ['👩‍💼','Valeria Silva (SRL)'],
+  ['👨‍🔧','Héctor Morales'], ['👩‍🍳','Carla Benítez'], ['🧑‍🌾','Esteban Acosta'],
+  ['👨‍💻','Lucas Navarro'], ['👩‍⚕️','Romina Vega'], ['🧔‍♂️','Diego Paredes']
 ];
 
 const ACC = [
   'Caja', 'Banco c/c', 'Mercaderías', 'Deudores por ventas', 'Rodados',
-  'Proveedores', 'Sueldos a pagar', 'IVA Débito Fiscal', 'Capital',
+  'Proveedores', 'Sueldos a pagar', 'IVA Débito Fiscal', 'IIBB a pagar', 'Capital',
   'Ventas', 'Alquileres (gasto)', 'Sueldos y jornales', 'Amortizaciones'
 ];
 
@@ -200,33 +447,53 @@ const OPS = [
 const TY = ['Activo', 'Pasivo', 'Patrimonio Neto', 'Resultado (ingreso o gasto)'];
 const CL = [
   ['Caja', 0], ['Mercaderías', 0], ['Deudores por ventas', 0], ['Rodados', 0], ['Muebles y útiles', 0],
-  ['Proveedores', 1], ['Sueldos a pagar', 1], ['Cargas sociales a pagar', 1], ['Préstamos bancarios', 1],
+  ['Proveedores', 1], ['Sueldos a pagar', 1], ['Cargas sociales a pagar', 1], ['IIBB a pagar', 1],
   ['Capital social', 2], ['Reserva legal', 2], ['Resultados acumulados', 2],
   ['Ventas', 3], ['Costo de mercaderías vendidas', 3], ['Alquileres pagados', 3]
 ];
 
 const ETI = [
-  'Te ofrece pagarte el doble si le conseguís facturas de compra truchas para bajar Ganancias.',
-  'Quiere que no declares la mitad de lo que cobró por Mercado Pago porque "es poca plata".',
+  'Te ofrece pagarte el doble si le conseguís facturas de compra truchas para bajar IVA y Ganancias.',
+  'Quiere que no declares la mitad de lo que cobró por transferencia para no pasarse de categoría en el Monotributo.',
   'Te pide que firmes una certificación de ingresos sin ver los extractos porque tiene que presentar hoy en el banco.'
 ];
 
 const EVENTOS = [
-  { t: '⚠️ Se cayó la página de ARCA toda la mañana. Los clientes vienen con más apuro.', mult: 1 },
+  { t: '⚠️ Se cayó Portal IVA de ARCA toda la mañana. Los clientes vienen con más apuro.', mult: 1 },
   { t: '📈 Aumento tarifario: hoy la boleta de luz vino con un 25% de incremento.', luzMult: 1.25 },
   { t: '⭐ Recomendación en el barrio: hoy los honorarios tienen un +15% por alta demanda.', mult: 1.15 },
-  { t: '📋 Jornada tranquila en el estudio. Buen día para poner papeles al día.', mult: 1 }
+  { t: '📋 Jornada normal en el estudio. Buen día para llevar al día Portal IVA e IIBB.', mult: 1 }
 ];
 
 /* ==========================================================================
-   ESTADO DE PARTIDA Y FIRMA MANUSCRITA
+   ESTADO DE PARTIDA, CARTERA DE CLIENTES Y GUARDADO COMPLETO
    ========================================================================== */
-let S, D, editingSig = false;
+let S, D, dayBills = [], phase = 'intro';
+let nextClientId = 1;
+
+function makeClient(forceRegime = null) {
+  const usedNames = S && S.clients ? S.clients.map(c => c.nm) : [];
+  const avail = POOL_NOMBRES.filter(p => !usedNames.includes(p[1]));
+  const pick = avail.length ? P(avail) : [P(POOL_NOMBRES)[0], P(POOL_NOMBRES)[1] + ' #' + R(2, 99)];
+  const act = P(ACTIVIDADES);
+  const reg = forceRegime || (Math.random() < 0.5 ? 'Monotributista' : 'Responsable Inscripto');
+  const maxCatIdx = act.tipo === 'servicios' ? 7 : 10;
+  const cat = reg === 'Monotributista' ? TOP[R(0, maxCatIdx)][0] : null;
+  return {
+    cid: 'c_' + (nextClientId++) + '_' + R(100, 999),
+    av: pick[0],
+    nm: pick[1],
+    reg,
+    cat,
+    actId: act.id,
+    sat: 100
+  };
+}
 
 function fresh() {
-  return {
+  const state = {
     day: 1,
-    cash: 85000,
+    cash: 90000,
     rep: 65,
     xp: 0,
     up: [],
@@ -235,29 +502,56 @@ function fresh() {
     over: '',
     profName: 'Cr. J. Díaz',
     mat: 'T° 142 F° 88',
-    sigData: ''
+    sigData: '',
+    clients: []
   };
-}
-
-function load() {
-  try { S = JSON.parse(localStorage.getItem('contador-ar-v2')); } catch (e) {}
-  if (!S) S = fresh();
+  S = state;
+  S.clients.push(makeClient('Monotributista'));
+  S.clients.push(makeClient('Responsable Inscripto'));
+  S.clients.push(makeClient('Monotributista'));
+  S.clients.push(makeClient('Responsable Inscripto'));
+  S.clients.push(makeClient('Monotributista'));
+  S.clients.push(makeClient('Responsable Inscripto'));
+  return S;
 }
 
 function save() {
-  try { localStorage.setItem('contador-ar-v2', JSON.stringify(S)); } catch (e) {}
+  try {
+    localStorage.setItem('contador-ar-v3', JSON.stringify({ S, D, dayBills, phase }));
+  } catch (e) {}
+}
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('contador-ar-v3'));
+    if (raw && raw.S) {
+      S = raw.S;
+      D = raw.D || null;
+      dayBills = raw.dayBills || [];
+      phase = raw.phase || 'intro';
+      return;
+    }
+  } catch (e) {}
+  fresh();
+  D = null;
+  dayBills = [];
+  phase = 'intro';
 }
 
 function reset() {
   if (confirm('¿Seguro que querés reiniciar toda la partida y empezar desde el Día 1?')) {
-    S = fresh();
+    fresh();
+    D = null;
+    dayBills = [];
+    phase = 'intro';
     save();
-    start();
+    resumeGame();
   }
 }
 
 const hasUp = id => S.up.includes(id);
 const hasStaff = id => S.staff.includes(id);
+const getAct = id => ACTIVIDADES.find(a => a.id === id) || ACTIVIDADES[0];
 
 function feeMult() {
   let m = (D && D.ev && D.ev.mult) ? D.ev.mult : 1;
@@ -289,6 +583,7 @@ function renderHeader() {
     <div class="st"><small>Día</small><b>${S.day}</b></div>
     <div class="st"><small>Caja</small><b class="${S.cash < 0 ? 'neg' : ''}">${M(S.cash)}</b></div>
     <div class="st"><small>Reputación</small><b>${S.rep}/100</b></div>
+    <div class="st"><small>Cartera Activa</small><b>${S.clients.length} clientes</b></div>
     <div class="st"><small>Jerarquía</small><b>${lvl()}</b></div>
   `;
 
@@ -296,7 +591,7 @@ function renderHeader() {
     `<span class="badge">🧉 Mate listo</span>`,
     hasUp('pc') ? `<span class="badge">💻 PC Doble Monitor</span>` : `<span class="badge">🖥️ PC Básica</span>`,
     hasUp('imp') ? `<span class="badge">🖨️ Impresora Láser</span>` : '',
-    hasUp('cur') ? `<span class="badge">📚 Doctrina ARCA</span>` : '',
+    hasUp('cur') ? `<span class="badge">📚 Doctrina ARCA/ARBA</span>` : '',
     hasStaff('pas') ? `<span class="badge">🧑‍🎓 Pasante</span>` : '',
     hasStaff('aux') ? `<span class="badge">👩‍💼 Auxiliar</span>` : '',
     hasStaff('jun') ? `<span class="badge">👨‍💼 Cr. Junior</span>` : ''
@@ -315,11 +610,41 @@ function renderHeader() {
     </div>
   `;
 
+  $('#tabla-actividades').innerHTML = `
+    <table>
+      <tr><th>Actividad Económica</th><th>Tipo</th><th class="r">Alícuota IVA</th><th class="r">Alícuota IIBB</th></tr>
+      ${ACTIVIDADES.map(a => `
+        <tr>
+          <td>${a.n}</td>
+          <td>${a.tipo === 'servicios' ? 'Servicios' : 'Bienes'}</td>
+          <td class="r"><b>${a.iva}%</b></td>
+          <td class="r"><b>${a.iibb.toFixed(1)}%</b></td>
+        </tr>
+      `).join('')}
+    </table>
+  `;
+
+  $('#roster-count').textContent = S.clients.length;
+  $('#roster-list').innerHTML = S.clients.map(c => {
+    const act = getAct(c.actId);
+    const badge = c.reg === 'Monotributista'
+      ? `<span class="badge mono">Monotributo Cat. ${c.cat}</span>`
+      : `<span class="badge ri">Resp. Inscripto</span>`;
+    return `
+      <div class="roster-card">
+        <div><b>${c.av} ${c.nm}</b></div>
+        <div style="margin:4px 0">${badge}</div>
+        <div style="color:var(--mut);font-size:.83em">${act.n}</div>
+        <div style="font-size:.82em;margin-top:3px">Conformidad: <b>${c.sat}%</b></div>
+      </div>
+    `;
+  }).join('') || '<p>No te quedan clientes fijos en cartera. ¡Atendé bien a los nuevos que lleguen!</p>';
+
   $('#topes').innerHTML = '<table><tr><th>Categoría</th><th class="r">Ingresos brutos anuales hasta</th></tr>' +
     TOP.map(t => `<tr><td>${t[0]}${t[0]=='H'?' (tope servicios)':''}${t[0]=='K'?' (tope bienes)':''}</td><td class="r">${M(t[1]*1e6)}</td></tr>`).join('') +
     '</table>';
 
-  let fl = `<span>Simulador Contable Argentino · Aprendizaje práctico</span><span>`;
+  let fl = `<span>Simulador Contable Argentino · Progreso guardado automáticamente</span><span>`;
   if (LINKS.estudio) fl += `<a href="${LINKS.estudio}" target="_blank" rel="noopener">Consultas reales</a>`;
   if (LINKS.sistema) fl += ` · <a href="${LINKS.sistema}" target="_blank" rel="noopener">Libro de Gestión</a>`;
   if (LINKS.cafecito) fl += ` · <a href="${LINKS.cafecito}" target="_blank" rel="noopener">☕ Invitar un mate</a>`;
@@ -331,7 +656,6 @@ function renderHeader() {
    EDITOR DE FIRMA MANUSCRITA (CANVAS)
    ========================================================================== */
 function openSigModal(firstTime = false) {
-  editingSig = true;
   $('#main').innerHTML = `
     <div class="card">
       <h2>✍️ Configurá tu firma y sello profesional</h2>
@@ -369,7 +693,6 @@ function initCanvas() {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = $('#inp-color').value;
-
   $('#inp-color').onchange = () => { ctx.strokeStyle = $('#inp-color').value; };
 
   const pos = e => {
@@ -377,7 +700,6 @@ function initCanvas() {
     const t = e.touches ? e.touches[0] : e;
     return { x: (t.clientX - r.left) * (c.width / r.width), y: (t.clientY - r.top) * (c.height / r.height) };
   };
-
   const down = e => { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
   const move = e => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
   const up = () => { drawing = false; };
@@ -400,19 +722,81 @@ function saveSignature(firstTime) {
   S.profName = $('#inp-name').value.trim() || 'Cr. J. Díaz';
   S.mat = $('#inp-mat').value.trim() || 'T° 142 F° 88';
   S.sigData = c.toDataURL('image/png');
-  editingSig = false;
   save();
   renderHeader();
-  if (firstTime) start();
-  else if (D && D.i < D.q.length) show();
-  else prepareBills();
+  if (firstTime) startNewDay();
+  else resumeGame();
 }
 
 /* ==========================================================================
-   GENERADORES DE CASOS CONTABLES (8 TIPOS PROCEDURALES)
+   GENERADORES DE CASOS CONTABLES (PORTAL IVA F.2051, IIBB, MONOTRIBUTO, ETC.)
    ========================================================================== */
-function mono() {
-  const sv = Math.random() < 0.6;
+function casePortalIva(client) {
+  const act = getAct(client.actId);
+  const V = R(20, 80) * 10000;
+  const C = R(5, Math.floor(V / 10000) - 3) * 10000;
+  const saf = Math.random() < 0.45 ? R(1, 4) * 5000 : 0;
+  const rate = act.iva;
+  const df = Math.round(V * (rate / 100));
+  const cf = Math.round(C * (rate / 100));
+  const saldo = Math.max(0, df - cf - saf);
+
+  return {
+    k: 'Portal IVA · Libro IVA Digital y F.2051',
+    fee: 16000, pen: 7,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    say: 'Te traje los comprobantes de ventas y compras del mes para presentar el Libro IVA Digital y el F.2051 en Portal IVA.',
+    html: `<div class="doc-paper">
+      <div class="doc-header"><span>ARCA · PORTAL IVA (F.2051)</span><span>Libro IVA Compras y Ventas</span></div>
+      <p><b>Actividad declarada:</b> ${act.n}</p>
+      <table>
+        <tr><td>Libro IVA Ventas (Neto gravado del período)</td><td class="r">${M(V)}</td></tr>
+        <tr><td>Libro IVA Compras (Neto con crédito fiscal)</td><td class="r">${M(C)}</td></tr>
+        <tr><td>Saldo a favor técnico período anterior</td><td class="r">${M(saf)}</td></tr>
+      </table>
+    </div>`,
+    f: [
+      { l: '1. Alícuota de IVA aplicable según la actividad (%)', o: IVA_RATES.map(r => r + '%'), a: rate + '%' },
+      { l: '2. Saldo F.2051 a pagar ($)', o: null, a: saldo }
+    ],
+    ex: `Para "${act.n}" aplica IVA del ${rate}%. Débito Fiscal: ${M(df)} − Crédito Fiscal: ${M(cf)}${saf ? ` − Saldo a favor: ${M(saf)}` : ''} = ${M(saldo)} a pagar en F.2051.`,
+    h: `Buscá "${act.n}" en el Nomenclador de Actividades para ver su alícuota de IVA (${rate}%). Luego hacé (Ventas − Compras) × ${rate}% − Saldo a favor.`
+  };
+}
+
+function caseIibb(client) {
+  const act = getAct(client.actId);
+  const ingresos = R(30, 120) * 10000;
+  const retPer = Math.random() < 0.65 ? R(1, 5) * 3000 : 0;
+  const rate = act.iibb;
+  const impDeterminado = Math.round(ingresos * (rate / 100));
+  const saldo = Math.max(0, impDeterminado - retPer);
+
+  return {
+    k: 'Liquidación Mensual de Ingresos Brutos (IIBB)',
+    fee: 14000, pen: 6,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    say: 'Necesito liquidar la declaración jurada mensual de Ingresos Brutos y descontar las retenciones del banco.',
+    html: `<div class="doc-paper">
+      <div class="doc-header"><span>DECLARACIÓN JURADA IIBB</span><span>Liquidación Mensual</span></div>
+      <p><b>Actividad gravada:</b> ${act.n}</p>
+      <table>
+        <tr><td>Base imponible (Ingresos brutos devengados del mes)</td><td class="r">${M(ingresos)}</td></tr>
+        <tr><td>Retenciones y Percepciones sufridas (SIRCREB / Padrones)</td><td class="r">${M(retPer)}</td></tr>
+      </table>
+    </div>`,
+    f: [
+      { l: '1. Alícuota de IIBB correspondiente a la actividad (%)', o: IIBB_RATES.map(r => r.toFixed(1) + '%'), a: rate.toFixed(1) + '%' },
+      { l: '2. Saldo de IIBB a pagar ($)', o: null, a: saldo }
+    ],
+    ex: `La actividad "${act.n}" tributa ${rate.toFixed(1)}% de IIBB. Impuesto determinado: ${M(impDeterminado)} − Retenciones/Percepciones: ${M(retPer)} = ${M(saldo)} a pagar.`,
+    h: `Consultá la alícuota de IIBB para "${act.n}" en el Nomenclador (${rate.toFixed(1)}%), multiplicala por los ingresos brutos y restale las retenciones.`
+  };
+}
+
+function caseMonoRecat(client) {
+  const act = getAct(client.actId);
+  const sv = act.tipo === 'servicios';
   const tot = R(6, sv ? 70 : 105) * 1e6 + R(0, 999) * 1e3;
   const w = Array.from({ length: 12 }, () => R(5, 15));
   const sw = w.reduce((a, b) => a + b);
@@ -423,33 +807,75 @@ function mono() {
     if (T / 1e6 <= TOP[i][1]) { ans = 'Categoría ' + TOP[i][0]; break; }
   }
   return {
-    k: 'Recategorización de Monotributo', fee: 12000, pen: 6,
-    say: `Vengo por la recategorización semestral. Mi actividad principal es ${sv ? 'prestación de servicios' : 'venta de cosas muebles'}.`,
-    html: `<div class="doc-paper"><div class="doc-header"><span>ARCA · Mis Comprobantes</span><span>Últimos 12 meses</span></div>
+    k: 'Recategorización de Monotributo (ARCA)',
+    fee: 12000, pen: 6,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    say: `Vengo por la recategorización semestral. Actualmente estoy en Categoría ${client.cat || 'B'} y mi rubro es ${act.tipo}.`,
+    html: `<div class="doc-paper">
+      <div class="doc-header"><span>ARCA · MIS COMPROBANTES</span><span>Últimos 12 meses (${act.tipo})</span></div>
       <div class="ch">${m.map((x, i) => `<span>${MES[i]}: ${M(x)}</span>`).join('')}</div>
-      <p><b>Total facturado 12 meses: ${M(T)}</b></p></div>`,
+      <p><b>Total facturado 12 meses: ${M(T)}</b></p>
+    </div>`,
     f: [{ l: '¿Qué categoría le corresponde?', o: TOP.map(t => 'Categoría ' + t[0]).concat(['Pasa a Responsable Inscripto']), a: ans }],
-    ex: `Facturó ${M(T)}. ${sv ? 'Los servicios tienen tope en la categoría H.' : 'La venta de bienes llega hasta la categoría K.'} Corresponde: ${ans}.`,
-    h: 'Compará el total de 12 meses con la tabla de topes. Si servicios supera la H o bienes supera la K, queda excluido hacia Responsable Inscripto.'
+    ex: `Facturó ${M(T)} en 12 meses (${act.tipo}). ${sv ? 'Servicios tienen tope en categoría H.' : 'Bienes llegan hasta categoría K.'} Resultado: ${ans}.`,
+    h: 'Compará el total de 12 meses contra la tabla de topes. Si servicios pasa la H o bienes pasa la K, queda excluido a Responsable Inscripto.'
   };
 }
 
-function asiento() {
+function caseMonoControl(client) {
+  const act = getAct(client.actId);
+  const catIdx = R(0, act.tipo === 'servicios' ? 6 : 8);
+  const catLetter = TOP[catIdx][0];
+  const topeAnual = TOP[catIdx][1] * 1e6;
+  const pasado = Math.random() < 0.55;
+  const fact12m = pasado
+    ? Math.round(topeAnual * (1.05 + Math.random() * 0.2))
+    : Math.round(topeAnual * (0.65 + Math.random() * 0.25));
+
+  const ans = pasado
+    ? 'Superó el tope de su categoría: debe recategorizarse'
+    : 'Está dentro del parámetro de su categoría actual';
+
+  return {
+    k: 'Auditoría Preventiva de Parámetros Monotributo',
+    fee: 11000, pen: 5,
+    cid: client.cid, av: client.av, nm: client.nm, reg: 'Monotributista', cat: catLetter, actName: act.n,
+    say: `Estoy inscripto en la Categoría ${catLetter} del Monotributo y quiero saber si me pasé del tope con lo que facturé este año.`,
+    html: `<div class="doc-paper">
+      <div class="doc-header"><span>CONTROL DE EXCLUSIÓN / RECATEGORIZACIÓN</span><span>Categoría Actual: ${catLetter}</span></div>
+      <table>
+        <tr><td>Categoría vigente declarada</td><td class="r"><b>Categoría ${catLetter}</b></td></tr>
+        <tr><td>Ingresos brutos acumulados últimos 12 meses</td><td class="r"><b>${M(fact12m)}</b></td></tr>
+      </table>
+    </div>`,
+    f: [{ l: 'Diagnóstico tributario', o: ['Está dentro del parámetro de su categoría actual', 'Superó el tope de su categoría: debe recategorizarse'], a: ans }],
+    ex: `El tope anual de la Categoría ${catLetter} es ${M(topeAnual)} y facturó ${M(fact12m)}. ${ans}.`,
+    h: `Fijate en la tabla de topes cuánto permite facturar la Categoría ${catLetter} (${M(topeAnual)}) y comparalo con sus ingresos.`
+  };
+}
+
+function caseAsiento(client) {
+  const act = getAct(client.actId);
   const o = P(OPS);
   return {
-    k: 'Registración en el Libro Diario', fee: 10000, pen: 5,
+    k: 'Registración en el Libro Diario',
+    fee: 10000, pen: 5,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'Necesito registrar este comprobante en la contabilidad de mi negocio.',
-    html: `<div class="doc-paper"><div class="doc-header"><span>Minuta Contable</span><span>Libro Diario</span></div><p><b>Operación:</b> ${o[0]}.</p></div>`,
+    html: `<div class="doc-paper"><div class="doc-header"><span>MINUTA CONTABLE</span><span>Libro Diario</span></div><p><b>Operación:</b> ${o[0]}.</p></div>`,
     f: [{ l: 'Cuenta al Debe', o: ACC, a: o[1] }, { l: 'Cuenta al Haber', o: ACC, a: o[2] }],
     ex: `Debe: ${o[1]} / Haber: ${o[2]}. ${o[3]}`,
     h: 'Activo y Gastos aumentan por el Debe. Pasivo, Patrimonio Neto e Ingresos aumentan por el Haber.'
   };
 }
 
-function clasif() {
+function caseClasif(client) {
+  const act = getAct(client.actId);
   const c = SH(CL).slice(0, 3);
   return {
-    k: 'Clasificación en el Plan de Cuentas', fee: 9000, pen: 4,
+    k: 'Clasificación en el Plan de Cuentas',
+    fee: 9000, pen: 4,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'Estoy ordenando mi plan de cuentas y necesito ubicar estos rubros.',
     html: '<p>Indicá a qué capítulo contable pertenece cada cuenta.</p>',
     f: c.map(x => ({ l: x[0], o: TY, a: TY[x[1]] })),
@@ -458,56 +884,40 @@ function clasif() {
   };
 }
 
-function iva() {
-  const V = R(15, 60) * 10000;
-  const C = R(4, Math.floor(V / 10000) - 2) * 10000;
-  const saf = Math.random() < 0.5 ? R(1, 4) * 5000 : 0;
-  const df = Math.round(V * 0.21);
-  const cf = Math.round(C * 0.21);
-  const a = Math.max(0, df - cf - saf);
-  return {
-    k: 'Liquidación Mensual de IVA (F.2002)', fee: 14000, pen: 6,
-    say: 'Tengo que presentar la declaración jurada de IVA del mes. ¿Cuánto me da a pagar?',
-    html: `<div class="doc-paper"><div class="doc-header"><span>Subdiario IVA Ventas y Compras</span><span>Alícuota 21%</span></div>
-      <table>
-        <tr><td>Ventas netas gravadas</td><td class="r">${M(V)}</td></tr>
-        <tr><td>Compras netas con crédito fiscal</td><td class="r">${M(C)}</td></tr>
-        <tr><td>Saldo a favor técnico período anterior</td><td class="r">${M(saf)}</td></tr>
-      </table></div>`,
-    f: [{ l: 'Saldo de IVA a pagar ($)', o: null, a }],
-    ex: `Débito fiscal ${M(df)} − Crédito fiscal ${M(cf)}${saf ? ` − Saldo a favor ${M(saf)}` : ''} = ${M(a)} a pagar.`,
-    h: 'Calculá el 21% de ventas menos el 21% de compras, y restale el saldo a favor anterior si existe.'
-  };
-}
-
-function sueldos() {
+function caseSueldos(client) {
+  const act = getAct(client.actId);
   const bruto = R(5, 14) * 100000;
   const ret = Math.round(bruto * 0.17);
   const neto = bruto - ret;
   return {
-    k: 'Liquidación de Recibo de Sueldo', fee: 15000, pen: 6,
-    say: 'Contraté un empleado en blanco y necesito saber cuánto transferirle en mano.',
-    html: `<div class="doc-paper"><div class="doc-header"><span>Recibo de Haberes · Ley 20.744</span><span>Aportes 17%</span></div>
+    k: 'Liquidación de Recibo de Sueldo (Ley 20.744)',
+    fee: 15000, pen: 6,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    say: 'Contraté un empleado en blanco y necesito saber cuánto transferirle neto en mano.',
+    html: `<div class="doc-paper"><div class="doc-header"><span>RECIBO DE HABERES</span><span>Aportes del Trabajador 17%</span></div>
       <table>
         <tr><td>Sueldo Básico Bruto</td><td class="r">${M(bruto)}</td></tr>
         <tr><td>Jubilación (11%) + Ley 19.032 (3%) + Obra Social (3%)</td><td class="r">17%</td></tr>
       </table></div>`,
     f: [{ l: 'Sueldo Neto a depositar ($)', o: null, a: neto }],
-    ex: `Sobre ${M(bruto)} bruto se retienen ${M(ret)} (17% de cargas sociales del trabajador). Neto a cobrar: ${M(neto)}.`,
+    ex: `Sobre ${M(bruto)} bruto se retienen ${M(ret)} (17%). Neto a depositar: ${M(neto)}.`,
     h: 'Descontá el 17% al sueldo bruto (multiplicá el bruto por 0,83).'
   };
 }
 
-function balance() {
+function caseBalance(client) {
+  const act = getAct(client.actId);
   const caja = R(3, 9) * 1e4, mer = R(4, 10) * 1e4, deu = R(2, 6) * 1e4;
-  const act = caja + mer + deu;
+  const totAct = caja + mer + deu;
   const prov = R(2, 4) * 1e4, pre = R(1, 3) * 1e4, pas = prov + pre;
-  const pn = act - pas, cap = Math.round(pn * 0.65 / 1000) * 1000;
+  const pn = totAct - pas, cap = Math.round(pn * 0.65 / 1000) * 1000;
   const bien = Math.random() < 0.55;
   const err = bien ? 0 : R(1, 4) * 5000;
   const res = pn - cap + err;
   return {
-    k: 'Firma de Estado de Situación Patrimonial', fee: 20000, pen: 12, signable: true,
+    k: 'Firma de Estado de Situación Patrimonial',
+    fee: 20000, pen: 12, signable: true,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'El banco me pide el balance firmado hoy mismo para renovar la línea de crédito.',
     html: `<div class="doc-paper" id="doc-to-sign">
       <div class="doc-header"><span>ESTADO DE SITUACIÓN PATRIMONIAL</span><span>Cierre Ejercicio</span></div>
@@ -517,25 +927,28 @@ function balance() {
         <tr><td>Bienes de Cambio</td><td class="r">${M(mer)}</td><td>Deudas Bancarias</td><td class="r">${M(pre)}</td></tr>
         <tr><td>Créditos por Ventas</td><td class="r">${M(deu)}</td><td>Capital Suscripto</td><td class="r">${M(cap)}</td></tr>
         <tr><td></td><td></td><td>Resultados No Asignados</td><td class="r">${M(res)}</td></tr>
-        <tr class="tot"><td>Total Activo</td><td class="r">${M(act)}</td><td>Total Pasivo + PN</td><td class="r">${M(pas + cap + res)}</td></tr>
+        <tr class="tot"><td>Total Activo</td><td class="r">${M(totAct)}</td><td>Total Pasivo + PN</td><td class="r">${M(pas + cap + res)}</td></tr>
       </table>
       <div id="stamp-slot"></div>
     </div>`,
     f: [{ l: 'Decisión profesional', o: ['Estampar firma y certificar', 'Rechazar: el balance no cuadra'], a: bien ? 'Estampar firma y certificar' : 'Rechazar: el balance no cuadra' }],
     ex: bien
-      ? `Se cumple Activo (${M(act)}) = Pasivo + PN (${M(pas + cap + res)}). Balance firmado correctamente.`
-      : `El Activo (${M(act)}) no coincide con Pasivo + PN (${M(pas + cap + res)}). Nunca se firma un balance sin cuadrar.`,
+      ? `Se cumple Activo (${M(totAct)}) = Pasivo + PN (${M(pas + cap + res)}). Balance firmado correctamente.`
+      : `El Activo (${M(totAct)}) no coincide con Pasivo + PN (${M(pas + cap + res)}). Nunca se firma un balance sin cuadrar.`,
     h: 'Verificá que Total Activo sea exactamente igual a Total Pasivo + PN.'
   };
 }
 
-function certif() {
-  const m1 = R(8, 18) * 100000, m2 = R(8, 18) * 100000, m3 = R(8, 18) * 100000;
+function caseCertif(client) {
+  const act = getAct(client.actId);
+  const m1 = R(6, 16) * 100000, m2 = R(6, 16) * 100000, m3 = R(6, 16) * 100000;
   const realTot = m1 + m2 + m3;
   const ok = Math.random() < 0.6;
-  const declTot = ok ? realTot : realTot + R(2, 6) * 100000;
+  const declTot = ok ? realTot : realTot + R(2, 5) * 100000;
   return {
-    k: 'Certificación de Ingresos (RT 37)', fee: 18000, pen: 10, signable: true,
+    k: 'Certificación de Ingresos (RT 37)',
+    fee: 18000, pen: 10, signable: true,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'Necesito una certificación contable de mis últimos 3 meses de facturación para alquilar.',
     html: `<div class="doc-paper" id="doc-to-sign">
       <div class="doc-header"><span>CERTIFICACIÓN CONTABLE · RT 37</span><span>Respaldo Documental</span></div>
@@ -551,11 +964,14 @@ function certif() {
   };
 }
 
-function etica() {
+function caseEtica(client) {
+  const act = getAct(client.actId);
   const e = P(ETI);
   const o = ['Rechazar el pedido y explicar el riesgo legal', 'Aceptar cobrando un honorario extra', 'Hacerlo por única vez'];
   return {
-    k: 'Dilema Ético y Responsabilidad Penal', fee: 5000, pen: 15,
+    k: 'Dilema Ético y Responsabilidad Penal',
+    fee: 6000, pen: 15,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: e,
     html: '<p>Recordá la Ley Penal Tributaria (Ley 27.430) y las normas del Consejo Profesional.</p>',
     f: [{ l: '¿Cómo actuás?', o: SH(o), a: o[0] }],
@@ -564,61 +980,112 @@ function etica() {
   };
 }
 
+function buildCaseForClient(client) {
+  if (client.reg === 'Monotributista') {
+    const generators = [caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica];
+    return P(generators)(client);
+  } else {
+    const generators = [casePortalIva, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica];
+    return P(generators)(client);
+  }
+}
+
 /* ==========================================================================
-   FLUJO DEL DÍA
+   FLUJO DEL DÍA Y RECUPERACIÓN AUTOMÁTICA DE SESIÓN
    ========================================================================== */
-function start() {
+function resumeGame() {
+  if (S.over) return fin();
+  if (!S.sigData && S.day === 1 && S.xp === 0 && phase === 'intro') {
+    return openSigModal(true);
+  }
+  renderHeader();
+  if (phase === 'work' && D && D.q && D.i < D.q.length) {
+    show();
+  } else if (phase === 'close') {
+    renderCloseScreen();
+  } else {
+    startNewDay();
+  }
+}
+
+function startNewDay() {
   if (S.over) return fin();
   if (!S.sigData && S.day === 1 && S.xp === 0) {
     return openSigModal(true);
   }
 
+  while (S.clients.length < 3) {
+    S.clients.push(makeClient());
+  }
+
   const ev = S.day === 1 ? EVENTOS[3] : P(EVENTOS);
   const extraClients = (hasStaff('pas') ? 2 : 0) + (hasStaff('aux') ? 2 : 0) + (hasStaff('jun') ? 3 : 0);
   const n = 4 + extraClients;
-  const pool = SH([mono, asiento, clasif, iva, sueldos, balance, certif, etica]);
-  const q = [];
-  for (let i = 0; i < n; i++) q.push(pool[i % pool.length]());
-  q.forEach(t => {
-    const c = P(CLIENTES);
-    t.av = c[0];
-    t.nm = c[1];
-  });
 
-  D = { q, i: 0, fees: 0, log: [], ok: 0, bad: 0, ev };
+  const q = [];
+  const shuffledRoster = SH([...S.clients]);
+  for (let i = 0; i < n; i++) {
+    let cl;
+    if (i < shuffledRoster.length && Math.random() < 0.75) {
+      cl = shuffledRoster[i];
+    } else {
+      cl = makeClient();
+      cl.isWalkIn = true;
+    }
+    q.push(buildCaseForClient(cl));
+  }
+
+  D = { q, i: 0, fees: 0, log: [], ok: 0, bad: 0, ev, answered: false, lastHtml: '' };
+  phase = 'intro';
+  save();
   renderHeader();
 
   $('#main').innerHTML = `
     <div class="card">
       <h2>Día ${S.day} en el Estudio</h2>
       <div class="event-banner">${ev.t}</div>
-      <p>Tenés <b>${n} clientes</b> esperando en recepción${extraClients ? ` (incluye los atendidos gracias a tu equipo)` : ''}.</p>
-      ${S.unpaid.length ? `<p class="neg">⚠️ Tenés ${S.unpaid.length} boleta(s) vencida(s) del día anterior que deberás cancelar hoy al cierre.</p>` : ''}
-      <button onclick="show()">Abrir atención al público</button>
+      <p>Hoy tenés <b>${n} clientes</b> en sala de espera (entre clientes fijos de tu cartera y consultas nuevas de Monotributistas y Responsables Inscriptos).</p>
+      ${S.unpaid.length ? `<p class="neg">⚠️ Tenés ${S.unpaid.length} boleta(s) vencida(s) del día anterior que deberás pagar hoy al cierre.</p>` : ''}
+      <button onclick="beginWork()">Abrir atención al público</button>
     </div>
   `;
 }
 
+function beginWork() {
+  phase = 'work';
+  save();
+  show();
+}
+
 function show() {
   const t = D.q[D.i];
+  const regBadge = t.reg === 'Monotributista'
+    ? `<span class="badge mono">Monotributo Cat. ${t.cat}</span>`
+    : `<span class="badge ri">Responsable Inscripto</span>`;
+
   const fh = t.f.map((f, i) => `
     <label>${f.l}
       ${f.o
         ? `<select id="f${i}"><option value="">Seleccioná una opción...</option>${f.o.map(o => `<option>${o}</option>`).join('')}</select>`
-        : `<input id="f${i}" type="number" inputmode="decimal" placeholder="Ingresá el importe">`
+        : `<input id="f${i}" type="number" inputmode="decimal" step="any" placeholder="Ingresá el importe">`
       }
     </label>
   `).join('');
 
   $('#main').innerHTML = `
     <div class="card">
-      <div style="display:flex;justify-content:space-between;color:var(--mut);font-size:.85em">
+      <div style="display:flex;justify-content:space-between;color:var(--mut);font-size:.85em;margin-bottom:6px">
         <span>Cliente ${D.i + 1} de ${D.q.length}</span>
         <span>Honorario estimado: ${M(t.fee * feeMult())}</span>
       </div>
       <div class="desk">
         <div class="av">${t.av}</div>
-        <div class="say"><b>${t.nm}:</b> "${t.say}"</div>
+        <div class="say">
+          <div class="client-meta">
+            <b>${t.nm}</b> ${regBadge} <span class="badge">${t.actName}</span>
+          </div>
+          "${t.say}"
+        </div>
       </div>
       <h3>${t.k}</h3>
       ${t.html}
@@ -628,6 +1095,12 @@ function show() {
       <div id="fb"></div>
     </div>
   `;
+
+  if (D.answered && D.lastHtml) {
+    $('#go').disabled = true;
+    t.f.forEach((f, i) => $('#f' + i).disabled = true);
+    $('#fb').innerHTML = D.lastHtml;
+  }
 }
 
 function stampDocument() {
@@ -663,7 +1136,10 @@ function deliver() {
     stampDocument();
   }
 
-  let m;
+  let m = '';
+  let churnMsg = '';
+  const existingIdx = S.clients.findIndex(c => c.cid === t.cid);
+
   if (ok) {
     const fee = Math.round(t.fee * feeMult());
     S.cash += fee;
@@ -671,31 +1147,67 @@ function deliver() {
     D.ok++;
     S.rep = Math.min(100, S.rep + 3);
     S.xp += 12;
+
     if (fee > 0) {
       D.log.push({ cta: 'Caja', debe: fee, haber: 0 });
       D.log.push({ cta: '   a Honorarios ganados', debe: 0, haber: fee });
     }
-    m = `<div class="fb"><b>¡Trámite correcto!</b> Cobraste <b>${M(fee)}</b> de honorarios. ${t.ex}</div>`;
+
+    if (existingIdx !== -1) {
+      S.clients[existingIdx].sat = Math.min(100, S.clients[existingIdx].sat + 15);
+      const recruitChance = hasUp('car') ? 0.55 : 0.35;
+      if (S.clients.length < 12 && Math.random() < recruitChance) {
+        const nuevo = makeClient();
+        S.clients.push(nuevo);
+        churnMsg = `<div class="churn-alert gain">🤝 ¡${t.nm} quedó muy conforme y te recomendó un nuevo cliente fijo: <b>${nuevo.nm}</b> (${nuevo.reg})!</div>`;
+      }
+    } else {
+      const nuevoFijo = {
+        cid: t.cid, av: t.av, nm: t.nm, reg: t.reg, cat: t.cat,
+        actId: ACTIVIDADES.find(a => a.n === t.actName)?.id || 'com', sat: 100
+      };
+      S.clients.push(nuevoFijo);
+      churnMsg = `<div class="churn-alert gain">✨ ¡Excelente atención! <b>${t.nm}</b> (${t.reg}) se sumó como cliente fijo de tu estudio.</div>`;
+    }
+
+    m = `<div class="fb"><b>¡Trámite correcto!</b> Cobraste <b>${M(fee)}</b> de honorarios. ${t.ex}${churnMsg}</div>`;
   } else {
     D.bad++;
     S.rep = Math.max(0, S.rep - t.pen);
     S.xp += 3;
-    m = `<div class="fb n"><b>Error profesional (−${t.pen} reputación).</b> Solución correcta: ${t.f.map(f => f.l + ' → ' + (f.o ? f.a : M(f.a))).join('; ')}.<br>${t.ex}</div>`;
+
+    if (existingIdx !== -1) {
+      const lostName = S.clients[existingIdx].nm;
+      S.clients.splice(existingIdx, 1);
+      churnMsg = `<div class="churn-alert lost">🚪 <b>${lostName} se enojó por el error y dejó tu estudio</b> para irse con otro contador.</div>`;
+    } else {
+      churnMsg = `<div class="churn-alert lost">🚪 <b>${t.nm}</b> se fue disconforme y no volvió a contratar tus servicios.</div>`;
+    }
+
+    m = `<div class="fb n"><b>Error profesional (−${t.pen} reputación).</b> Solución correcta: ${t.f.map(f => f.l + ' → ' + (f.o ? f.a : M(f.a))).join('; ')}.<br>${t.ex}${churnMsg}</div>`;
   }
+
+  const nextBtn = `<button onclick="nextClient()">${D.i + 1 < D.q.length ? 'Siguiente cliente' : 'Cerrar el estudio y pagar servicios'}</button>`;
+  D.answered = true;
+  D.lastHtml = m + nextBtn;
 
   $('#go').disabled = true;
   t.f.forEach((f, i) => $('#f' + i).disabled = true);
-  $('#fb').innerHTML = m + `<button onclick="nextClient()">${D.i + 1 < D.q.length ? 'Siguiente cliente' : 'Cerrar el estudio y pagar servicios'}</button>`;
+  $('#fb').innerHTML = D.lastHtml;
   renderHeader();
   save();
 }
 
 function nextClient() {
   D.i++;
+  D.answered = false;
+  D.lastHtml = '';
   if (S.rep <= 0) {
     S.over = 'El Consejo Profesional suspendió tu matrícula por acumulación de errores graves.';
+    save();
     fin();
   } else if (D.i < D.q.length) {
+    save();
     show();
   } else {
     prepareBills();
@@ -705,8 +1217,6 @@ function nextClient() {
 /* ==========================================================================
    CIERRE DEL DÍA: BOLETAS DE SERVICIOS, SUELDOS, LIBRO DIARIO Y EXPANSIÓN
    ========================================================================== */
-let dayBills = [];
-
 function prepareBills() {
   if (hasUp('car')) S.rep = Math.min(100, S.rep + 3);
   if (hasUp('ofi')) S.rep = Math.min(100, S.rep + 5);
@@ -721,7 +1231,7 @@ function prepareBills() {
 
   BASE_BILLS.forEach(b => {
     let amt = b.base + (hasUp('ofi') && b.id === 'alq' ? 8000 : 0);
-    if (b.id === 'luz' && D.ev && D.ev.luzMult) amt = Math.round(amt * D.ev.luzMult);
+    if (b.id === 'luz' && D && D.ev && D.ev.luzMult) amt = Math.round(amt * D.ev.luzMult);
     dayBills.push({ id: b.id + '_' + S.day, n: b.n, c: b.c, amt, overdue: false, paid: false });
   });
 
@@ -731,6 +1241,8 @@ function prepareBills() {
     }
   });
 
+  phase = 'close';
+  save();
   renderCloseScreen();
 }
 
@@ -876,8 +1388,10 @@ function advanceNextDay() {
   }
   S.unpaid = stillUnpaid.map(b => ({ id: b.id, n: b.n, c: b.c, amt: b.amt }));
   S.day++;
+  dayBills = [];
+  phase = 'intro';
   save();
-  start();
+  startNewDay();
 }
 
 function fin() {
@@ -887,13 +1401,13 @@ function fin() {
       <h2>Fin de la carrera</h2>
       <p class="neg"><b>${S.over}</b></p>
       <p>Llegaste hasta el <b>Día ${S.day}</b> alcanzando el rango de <b>${lvl()}</b> (${S.xp} XP).</p>
-      <button onclick="S=fresh();save();start()">Volver a abrir el estudio</button>
+      <button onclick="fresh();D=null;dayBills=[];phase='intro';save();resumeGame()">Volver a abrir el estudio</button>
     </div>
   `;
 }
 
 load();
-start();
+resumeGame();
 </script>
 </body>
 </html>
