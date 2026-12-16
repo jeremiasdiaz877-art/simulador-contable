@@ -502,24 +502,24 @@ const P = a => a[R(0, a.length - 1)];
 const SH = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 
 const BASE_BILLS = [
-  { id: 'alq', n: '🏢 Alquiler del Estudio', c: 'Alquileres cedidos', base: 14000 },
-  { id: 'luz', n: '⚡ Servicio Eléctrico (Luz)', c: 'Servicios públicos', base: 4500 },
-  { id: 'net', n: '🌐 Internet Fibra Óptica', c: 'Servicios públicos', base: 3000 },
-  { id: 'soft', n: '💾 Licencia Sistema Contable', c: 'Gastos de sistemas', base: 3500 }
+  { id: 'alq', n: '🏢 Alquiler del Estudio', c: 'Alquileres cedidos', base: 20000 },
+  { id: 'luz', n: '⚡ Servicio Eléctrico (Luz)', c: 'Servicios públicos', base: 6000 },
+  { id: 'net', n: '🌐 Internet Fibra Óptica', c: 'Servicios públicos', base: 4000 },
+  { id: 'soft', n: '💾 Licencia Sistema Contable', c: 'Gastos de sistemas', base: 4000 }
 ];
 
 const UPGRADES = [
-  { id: 'pc', n: '💻 PC Rápida + Doble Monitor', p: 45000, d: '+15% en honorarios por mayor velocidad' },
-  { id: 'imp', n: '🖨️ Impresora Láser y Resmas', p: 30000, d: '+10% en honorarios' },
-  { id: 'cur', n: '📚 Suscripción Doctrina ARCA/ARBA', p: 40000, d: 'Activa pistas técnicas en todos los casos' },
-  { id: 'car', n: '🪧 Cartel Luminoso en Vereda', p: 35000, d: '+3 reputación/día y atrae más clientes nuevos' },
-  { id: 'ofi', n: '🏛️ Mudanza a Oficina en el Centro', p: 120000, d: 'Evoluciona el estudio, +25% honorarios y +5 rep/día' }
+  { id: 'imp', n: '🖨️ Impresora Láser y Resmas', p: 55000, d: '+10% en honorarios' },
+  { id: 'cur', n: '📚 Suscripción Doctrina ARCA/ARBA', p: 65000, d: 'Activa pistas técnicas en todos los casos' },
+  { id: 'car', n: '🪧 Cartel Luminoso en Vereda', p: 70000, d: '+3 reputación/día y atrae más clientes nuevos' },
+  { id: 'pc', n: '💻 PC Rápida + Doble Monitor', p: 95000, d: '+15% en honorarios por mayor velocidad' },
+  { id: 'ofi', n: '🏛️ Mudanza a Oficina en el Centro', p: 320000, d: 'Evoluciona el estudio, +25% honorarios y +5 rep/día' }
 ];
 
 const STAFF = [
-  { id: 'pas', n: '🧑‍🎓 Pasante Universitario', hire: 30000, wage: 4500, d: '+2 clientes por día' },
-  { id: 'aux', n: '👩‍💼 Auxiliar Contable', hire: 70000, wage: 8500, d: '+2 clientes/día y +20% honorarios' },
-  { id: 'jun', n: '👨‍💼 Contador Junior', hire: 135000, wage: 14000, d: '+3 clientes/día y +35% honorarios' }
+  { id: 'pas', n: '🧑‍🎓 Pasante Universitario', hire: 75000, wage: 9500, d: '+2 clientes por día' },
+  { id: 'aux', n: '👩‍💼 Auxiliar Contable', hire: 165000, wage: 18000, d: '+2 clientes/día y +20% honorarios' },
+  { id: 'jun', n: '👨‍💼 Contador Junior', hire: 320000, wage: 29000, d: '+3 clientes/día y +35% honorarios' }
 ];
 
 const MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -643,7 +643,7 @@ function makeClient(forceRegime = null, forceTipoPersona = null) {
 
 function fresh() {
   const state = {
-    day: 1, cash: 90000, rep: 65, xp: 0, up: [], staff: [], unpaid: [],
+    day: 1, cash: 25000, rep: 65, xp: 0, up: [], staff: [], unpaid: [],
     over: '', profName: 'J. Díaz', mat: 'Matrícula simulada', sigData: '', clients: [], history: []
   };
   S = state;
@@ -801,6 +801,11 @@ const getAct = id => ACTIVIDADES.find(a => a.id === id) || ACTIVIDADES[0];
 
 function feeMult() {
   let m = (D && D.ev && D.ev.mult) ? D.ev.mult : 1;
+  if (S.xp >= 60) m += 0.12;
+  if (S.xp >= 160) m += 0.15;
+  if (S.xp >= 320) m += 0.18;
+  if (S.xp >= 600) m += 0.25;
+  if (S.rep >= 85) m += 0.10;
   if (hasUp('pc')) m += 0.15;
   if (hasUp('imp')) m += 0.10;
   if (hasUp('ofi')) m += 0.25;
@@ -998,7 +1003,7 @@ function casePortalIva(client) {
 
   return {
     k: 'IVA Simple · Portal IVA y declaración jurada F.2051',
-    fee: 16000, pen: 7,
+    fee: 10500, pen: 7,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'Te traje los comprobantes del mes. Necesito validar las compras y ventas, registrar las operaciones y presentar IVA Simple (F.2051) en Portal IVA.',
     html: `<div class="doc-paper">
@@ -1045,7 +1050,7 @@ function caseIibb(client) {
   const regimenCorrecto = cm ? regimenes[1] : regimenes[0];
   return {
     k: cm ? 'Ingresos Brutos · Convenio Multilateral (práctica)' : 'Ingresos Brutos · Contribuyente local ARBA (práctica)',
-    fee: 14000, pen: 6,
+    fee: 9500, pen: 6,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     tipoPersona: client.tipoPersona, formaJuridica: client.formaJuridica,
     iibbRegime: client.iibbRegime, jurisdicciones: client.jurisdicciones, actId: client.actId,
@@ -1082,7 +1087,7 @@ function caseIibbSimplificado(client) {
   const correcto = 'Un pago mensual fijo unificado; sin DDJJ mensuales mientras permanezca adherido';
   return {
     k: 'Ingresos Brutos Simplificado · Monotributo Unificado ARBA',
-    fee: 12000, pen: 5,
+    fee: 7500, pen: 5,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     tipoPersona: client.tipoPersona, formaJuridica: client.formaJuridica,
     iibbRegime: client.iibbRegime, jurisdicciones: client.jurisdicciones, actId: client.actId,
@@ -1125,7 +1130,7 @@ function caseMonoRecat(client) {
   const options = TOP.map(t => `Categoría ${t[0]}`).concat(['Debe excluirse del Monotributo e inscribirse en el régimen general']);
   return {
     k: 'Recategorización de Monotributo · Control de ingresos de 12 meses',
-    fee: 12000, pen: 6,
+    fee: 8000, pen: 6,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     tipoPersona: client.tipoPersona, formaJuridica: client.formaJuridica,
     iibbRegime: client.iibbRegime, jurisdicciones: client.jurisdicciones, actId: client.actId,
@@ -1224,7 +1229,7 @@ function caseMonoControl(client) {
   ];
   return {
     k: 'Control integral de parámetros y exclusiones del Monotributo',
-    fee: 13000, pen: 6,
+    fee: 8500, pen: 6,
     cid: client.cid, av: client.av, nm: client.nm, reg: 'Monotributista', cat: client.cat, actName: act.n,
     tipoPersona: client.tipoPersona, formaJuridica: client.formaJuridica,
     iibbRegime: client.iibbRegime, jurisdicciones: client.jurisdicciones, actId: client.actId,
@@ -1261,7 +1266,7 @@ function caseAsiento(client) {
   const o = P(OPS);
   return {
     k: 'Registración en el Libro Diario',
-    fee: 10000, pen: 5,
+    fee: 6500, pen: 5,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'Necesito registrar este comprobante en la contabilidad de mi negocio.',
     html: `<div class="doc-paper"><div class="doc-header"><span>MINUTA CONTABLE</span><span>Libro Diario</span></div><p><b>Operación:</b> ${o[0]}.</p></div>`,
@@ -1277,7 +1282,7 @@ function caseClasif(client) {
   const c = SH(TY.map((_, group) => P(CL.filter(x => x[1] === group))));
   return {
     k: 'Clasificación en el Plan de Cuentas',
-    fee: 9000, pen: 4,
+    fee: 5500, pen: 4,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'Estoy ordenando mi plan de cuentas y necesito ubicar estos rubros.',
     html: '<p>Indicá a qué capítulo contable pertenece cada cuenta.</p>',
@@ -1294,7 +1299,7 @@ function caseSueldos(client) {
   const neto = bruto - ret;
   return {
     k: 'Liquidación de Recibo de Sueldo (Ley 20.744)',
-    fee: 15000, pen: 6,
+    fee: 9500, pen: 6,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'Contraté un empleado en blanco y necesito saber cuánto transferirle neto en mano.',
     html: `<div class="doc-paper"><div class="doc-header"><span>RECIBO DE HABERES</span><span>Aportes del Trabajador 17%</span></div>
@@ -1319,7 +1324,7 @@ function caseBalance(client) {
   const res = pn - cap + err;
   return {
     k: 'Firma de Estado de Situación Patrimonial',
-    fee: 20000, pen: 12, signable: true,
+    fee: 13000, pen: 12, signable: true,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'El banco me pide el balance firmado hoy mismo para renovar la línea de crédito.',
     html: `<div class="doc-paper" id="doc-to-sign">
@@ -1350,7 +1355,7 @@ function caseCertif(client) {
   const declTot = ok ? realTot : realTot + R(2, 5) * 100000;
   return {
     k: 'Certificación de Ingresos (RT 37)',
-    fee: 18000, pen: 10, signable: true,
+    fee: 11500, pen: 10, signable: true,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'Necesito una certificación contable de mis últimos 3 meses de facturación para alquilar.',
     html: `<div class="doc-paper" id="doc-to-sign">
@@ -1373,7 +1378,7 @@ function caseEtica(client) {
   const o = ['Rechazar el pedido y explicar el riesgo legal', 'Aceptar cobrando un honorario extra', 'Hacerlo por única vez'];
   return {
     k: 'Dilema Ético y Responsabilidad Penal',
-    fee: 6000, pen: 15,
+    fee: 4500, pen: 15,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: e,
     html: '<p>Recordá la Ley Penal Tributaria (Ley 27.430) y las normas del Consejo Profesional.</p>',
@@ -1659,10 +1664,21 @@ function prepareBills() {
   }));
 
   BASE_BILLS.forEach(b => {
-    let amt = b.base + (hasUp('ofi') && b.id === 'alq' ? 8000 : 0);
+    let amt = b.base + (hasUp('ofi') && b.id === 'alq' ? 14000 : 0);
     if (b.id === 'luz' && D && D.ev && D.ev.luzMult) amt = Math.round(amt * D.ev.luzMult);
     dayBills.push({ id: b.id + '_' + S.day, n: b.n, c: b.c, amt, overdue: false, paid: false });
   });
+
+  if (S.day % 5 === 0) {
+    dayBills.push({
+      id: 'cpce_' + S.day,
+      n: '🏛️ Matrícula Consejo Profesional (CPCE)',
+      c: 'Gastos profesionales',
+      amt: 15000,
+      overdue: false,
+      paid: false
+    });
+  }
 
   STAFF.forEach(st => {
     if (hasStaff(st.id)) {
