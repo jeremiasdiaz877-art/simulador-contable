@@ -437,14 +437,23 @@ function copyCalcResult() {
   setTimeout(() => { btn.textContent = '📋 Copiar resultado'; }, 1200);
 }
 
+let lastCalcTarget = null;
+document.addEventListener('focusin', e => {
+  if (e.target && e.target.matches('#main input[inputmode="decimal"]:not(:disabled)')) {
+    lastCalcTarget = e.target;
+  }
+});
+
 function insertCalcToInput() {
   const numInputs = Array.from(document.querySelectorAll('#main input[inputmode="decimal"]:not(:disabled)'));
-  if (numInputs.length > 0) {
-    const target = numInputs[0];
-    const num = Math.round((parseFloat(cCur) || 0) * 100) / 100;
-    target.value = num;
-    target.focus();
-  }
+  if (numInputs.length === 0) return;
+  const target = (lastCalcTarget && document.body.contains(lastCalcTarget) && !lastCalcTarget.disabled)
+    ? lastCalcTarget
+    : numInputs[0];
+  const num = Math.round((parseFloat(cCur) || 0) * 100) / 100;
+  target.value = num;
+  target.dispatchEvent(new Event('input', { bubbles: true }));
+  target.focus();
 }
 
 (function initDraggableCalc() {
@@ -1121,7 +1130,18 @@ function caseIibb(client) {
   const coef = cm ? 0.62 : 1;
   const baseJurisdiccion = Math.round(ingresos * coef);
   const impDeterminado = Math.round(baseJurisdiccion * (rate / 100));
-  const saldo = Math.max(0, impDeterminado - retPer);
+  const diff = impDeterminado - retPer;
+  const saldoMonto = Math.abs(diff);
+  const resOpts = [
+    'Saldo a pagar a ARBA',
+    'Saldo a favor del contribuyente',
+    'Saldo $0'
+  ];
+  const resTipo = diff > 0
+    ? resOpts[0]
+    : diff < 0
+      ? resOpts[1]
+      : resOpts[2];
   const regimenes = [
     'Contribuyente local ARBA: declarar el 100% de los ingresos en Provincia de Buenos Aires',
     'Convenio Multilateral: atribuir a Provincia de Buenos Aires según coeficiente',
@@ -1145,14 +1165,17 @@ function caseIibb(client) {
         ${cm ? `<tr><td>Coeficiente unificado didáctico atribuible a PBA</td><td class="r">62%</td></tr><tr><td>Base atribuible a PBA</td><td class="r">${M(baseJurisdiccion)}</td></tr>` : `<tr><td>Base imponible local simulada</td><td class="r">${M(baseJurisdiccion)}</td></tr>`}
         <tr><td>Retenciones / percepciones computables</td><td class="r">${M(retPer)}</td></tr>
       </table>
-      <p><small>La distribución de Convenio Multilateral se simplifica para este ejercicio. La determinación real exige aplicar el régimen y coeficientes que correspondan al contribuyente.</small></p>
+      ${cm
+        ? `<p><small>La distribución de Convenio Multilateral se simplifica para este ejercicio. La determinación real exige aplicar el régimen y coeficientes que correspondan al contribuyente.</small></p>`
+        : `<p><small>Liquidación local simplificada para práctica. Las alícuotas reales dependen del nomenclador, la jurisdicción y la normativa vigente.</small></p>`}
     </div>`,
     f: [
       { l: '1. Régimen de IIBB que corresponde al caso', o: SH(regimenes), a: regimenCorrecto },
       { l: '2. Alícuota didáctica utilizada (%)', o: IIBB_RATES.map(r => r.toFixed(1) + '%'), a: rate.toFixed(1) + '%' },
-      { l: '3. Saldo de IIBB atribuible a PBA ($)', o: null, a: saldo }
+      { l: '3. Resultado de la liquidación de IIBB', o: resOpts, a: resTipo },
+      { l: '4. Importe del saldo ($, sin signo negativo)', o: null, a: saldoMonto }
     ],
-    ex: `${regimenCorrecto}. Base para PBA: ${M(baseJurisdiccion)} × ${rate.toFixed(1)}% = ${M(impDeterminado)}. Menos retenciones/percepciones (${M(retPer)}): saldo ${M(saldo)}. La alícuota es solo didáctica.`,
+    ex: `${regimenCorrecto}. Base para PBA: ${M(baseJurisdiccion)} × ${rate.toFixed(1)}% = ${M(impDeterminado)}. Menos retenciones/percepciones (${M(retPer)}): ${resTipo} de ${M(saldoMonto)}${diff < 0 ? ' (a pagar: $0; queda a favor para próximos períodos)' : ''}. La alícuota es solo didáctica.`,
     h: cm
       ? 'Cuando hay actividad en más de una jurisdicción puede corresponder Convenio Multilateral. En esta consigna se usa un coeficiente didáctico del 62% para practicar la atribución.'
       : 'Cuando la actividad se desarrolla solo en Provincia de Buenos Aires y no está en un régimen simplificado, puede corresponder la inscripción local y su DDJJ. Verificá la alícuota real.'
