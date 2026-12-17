@@ -42,7 +42,7 @@ h1,h2,h3,h4{font-family:"Iowan Old Style",Georgia,serif;margin:.2em 0}
 
 /* Cliente y documento */
 .scene{border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:6px 0 10px;line-height:0}
-.scene svg{width:100%;height:auto;display:block}
+.scene svg,.scene img{width:100%;height:auto;max-height:170px;object-fit:cover;object-position:center 45%;display:block}
 .wait{line-height:1.4;padding:6px 10px;background:var(--card);color:var(--mut);font-size:.9em;border-top:1px solid var(--line)}
 .scene+.desk .av{display:none}
 @keyframes dsSteam{0%{opacity:0;transform:translateY(0)}50%{opacity:.8}100%{opacity:0;transform:translateY(-12px)}}
@@ -438,7 +438,7 @@ function copyCalcResult() {
 }
 
 function insertCalcToInput() {
-  const numInputs = Array.from(document.querySelectorAll('#main input[type="number"]:not(:disabled)'));
+  const numInputs = Array.from(document.querySelectorAll('#main input[inputmode="decimal"]:not(:disabled)'));
   if (numInputs.length > 0) {
     const target = numInputs[0];
     const num = Math.round((parseFloat(cCur) || 0) * 100) / 100;
@@ -546,7 +546,7 @@ const POOL_NOMBRES = [
   ['👨','Tomás Sosa'], ['🧔','Carlos Méndez'], ['👵','Elena Castro'],
   ['👨‍🦳','Jorge Domínguez'], ['🧑','Sofía Ruiz'], ['👨‍🔧','Héctor Morales'],
   ['👩‍🍳','Carla Benítez'], ['🧑‍🌾','Esteban Acosta'], ['👨‍💻','Lucas Navarro'],
-  ['👩‍⚕️','Romina Vega'], ['🧔‍♂️','Diego Paredes'], ['👩‍💼','Valeria Silva']
+  ['👩‍💼','Romina Vega'], ['🧔‍♂️','Diego Paredes'], ['👩‍💼','Valeria Silva']
 ];
 const POOL_EMPRESAS = [
   ['🏢','Valeria Silva SRL','SRL'], ['🏬','Comercial del Centro SA','SA'],
@@ -1530,64 +1530,69 @@ function casePuntoEquilibrio(client) {
   const margen = R(3, 12) * 1000;
   const pv = cv + margen;
   const units = R(40, 180);
-  const cf = margen * units;
+  const cfTotal = margen * units;
+
+  // Desglose de costos fijos para que el jugador los sume
+  const cfAlq = Math.round(cfTotal * 0.5 / 1000) * 1000;
+  const cfServ = Math.round(cfTotal * 0.2 / 1000) * 1000;
+  const cfOtros = cfTotal - cfAlq - cfServ;
+
   return {
-    k: 'Consultoría Estratégica PyME · Punto de Equilibrio',
+    k: 'Consultoría PyME · Punto de Equilibrio',
     fee: 14500, pen: 7,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
-    say: 'Antes de fijar objetivos del mes, quiero saber cuántas unidades tengo que vender como mínimo para cubrir todos los costos fijos sin perder plata.',
+    say: 'Te traje mis números del mes. Quiero saber cuántas unidades tengo que vender como mínimo para cubrir todos los costos fijos y salir hecho.',
     html: `<div class="doc-paper">
-      <div class="doc-header"><span>ASESORÍA FINANCIERA PYME</span><span>Análisis de Punto de Equilibrio</span></div>
-      <p><b>Estructura mensual del negocio:</b></p>
+      <div class="doc-header"><span>ASESORÍA FINANCIERA PYME</span><span>Punto de Equilibrio</span></div>
       <table>
-        <tr><td>Costos fijos totales (alquiler, servicios, sueldos)</td><td class="r"><b>${M(cf)}</b></td></tr>
-        <tr><td>Precio de venta unitario</td><td class="r">${M(pv)}</td></tr>
-        <tr><td>Costo variable unitario</td><td class="r">${M(cv)}</td></tr>
+        <tr><td>Precio de Venta unitario (PV)</td><td class="r"><b>${M(pv)}</b></td></tr>
+        <tr><td>Costo Variable unitario (CV)</td><td class="r">${M(cv)}</td></tr>
+        <tr><td>Costo Fijo · Alquiler del local</td><td class="r">${M(cfAlq)}</td></tr>
+        <tr><td>Costo Fijo · Servicios e impuestos fijos</td><td class="r">${M(cfServ)}</td></tr>
+        <tr><td>Costo Fijo · Sueldos fijos / mantenimiento</td><td class="r">${M(cfOtros)}</td></tr>
       </table>
-      <p><small>Fórmula: Punto de equilibrio (unidades) = Costos Fijos ÷ (Precio de Venta − Costo Variable).</small></p>
+      <p><small>Fórmula: Punto de equilibrio (unidades) = Costos Fijos Totales ÷ (PV − CV).</small></p>
     </div>`,
     f: [
-      { l: '1. Contribución marginal unitaria (PV − CV) ($)', o: null, a: margen },
-      { l: '2. Unidades necesarias para el punto de equilibrio', o: null, a: units }
+      { l: '1. Costos Fijos Totales (CF) ($)', o: null, a: cfTotal },
+      { l: '2. Contribución marginal unitaria (PV − CV) ($)', o: null, a: margen },
+      { l: '3. Unidades necesarias para el punto de equilibrio', o: null, a: units }
     ],
-    ex: `Cada unidad aporta ${M(margen)} de contribución marginal (${M(pv)} − ${M(cv)}). Para cubrir ${M(cf)} de costos fijos se necesitan exactamente ${units} unidades.`,
-    h: 'Primero restá Precio de venta menos Costo variable. Después dividí los Costos fijos totales por esa diferencia.'
+    ex: `CF totales: ${M(cfAlq)} + ${M(cfServ)} + ${M(cfOtros)} = ${M(cfTotal)}. Contribución marginal: ${M(pv)} − ${M(cv)} = ${M(margen)}. Punto de equilibrio: ${M(cfTotal)} ÷ ${M(margen)} = ${units} unidades.`,
+    h: 'Sumá los tres costos fijos para obtener CF total. Después restá PV − CV y dividí CF por ese margen.'
   };
 }
 
-function caseMaquinaVsPersonal(client) {
+function caseCmv(client) {
   const act = getAct(client.actId);
-  const cuotaMaq = R(30, 85) * 10000;
-  const mantMaq = R(5, 15) * 10000;
-  const totalMaq = cuotaMaq + mantMaq;
-  const cantPers = 2;
-  const sueldoUno = R(45, 95) * 10000;
-  const cargasPct = 25;
-  const costoPersMes = Math.round(cantPers * sueldoUno * (1 + cargasPct / 100));
-  const conviene = totalMaq < costoPersMes ? 'Comprar la máquina (menor costo mensual)' : 'Contratar personal (menor costo mensual)';
-  const diff = Math.abs(totalMaq - costoPersMes);
+  const ei = R(15, 60) * 10000;
+  const compras = R(40, 140) * 10000;
+  const devCompras = Math.random() < 0.75 ? R(2, 12) * 10000 : 0;
+  const comprasNetas = compras - devCompras;
+  const ef = R(10, Math.floor((ei + comprasNetas) / 10000) - 10) * 10000;
+  const cmv = ei + comprasNetas - ef;
+
   return {
-    k: 'Consultoría Estratégica CFO · ¿Máquina o Personal?',
-    fee: 16500, pen: 8,
+    k: 'Determinación de CMV · Diferencia de Inventarios',
+    fee: 11000, pen: 6,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
-    say: 'Necesitamos aumentar la capacidad de producción. ¿Nos conviene financiar una máquina nueva o sumar dos operarios más?',
+    say: 'Necesito saber cuánto fue realmente el Costo de la Mercadería Vendida del mes para poder sacar el margen bruto del negocio.',
     html: `<div class="doc-paper">
-      <div class="doc-header"><span>DECISIÓN DE INVERSIÓN · CFO PYME</span><span>Comparativa mensual estimada</span></div>
+      <div class="doc-header"><span>ESTUDIO CONTABLE · COSTOS Y STOCK</span><span>Cálculo de CMV</span></div>
       <table>
-        <tr><td><b>Opción A:</b> Cuota de financiación de la máquina</td><td class="r">${M(cuotaMaq)} / mes</td></tr>
-        <tr><td>Mantenimiento y energía adicional de la máquina</td><td class="r">${M(mantMaq)} / mes</td></tr>
-        <tr><td><b>Opción B:</b> ${cantPers} operarios (sueldo bruto c/u)</td><td class="r">${M(sueldoUno)} / mes</td></tr>
-        <tr><td>Cargas sociales y costos laborales adicionales</td><td class="r">${cargasPct}% sobre bruto</td></tr>
+        <tr><td>Existencia Inicial de mercaderías (EI)</td><td class="r">${M(ei)}</td></tr>
+        <tr><td>Compras brutas del período</td><td class="r">${M(compras)}</td></tr>
+        <tr><td>Devoluciones sobre compras</td><td class="r">${M(devCompras)}</td></tr>
+        <tr><td>Existencia Final al cierre (EF)</td><td class="r">${M(ef)}</td></tr>
       </table>
-      <p><small>Compará el desembolso total mensual de cada alternativa para emitir tu recomendación.</small></p>
+      <p><small>Fórmula: CMV = Existencia Inicial + Compras Netas − Existencia Final.</small></p>
     </div>`,
     f: [
-      { l: '1. Costo mensual total de la máquina ($)', o: null, a: totalMaq },
-      { l: '2. Costo laboral mensual total de los 2 operarios ($)', o: null, a: costoPersMes },
-      { l: '3. Recomendación estratégica', o: ['Comprar la máquina (menor costo mensual)', 'Contratar personal (menor costo mensual)'], a: conviene }
+      { l: '1. Compras netas (Compras − Devoluciones) ($)', o: null, a: comprasNetas },
+      { l: '2. Costo de la Mercadería Vendida (CMV) ($)', o: null, a: cmv }
     ],
-    ex: `Máquina: ${M(cuotaMaq)} + ${M(mantMaq)} = ${M(totalMaq)}/mes. Personal: ${cantPers} × ${M(sueldoUno)} × 1,25 = ${M(costoPersMes)}/mes. Diferencia a favor: ${M(diff)}/mes → ${conviene}.`,
-    h: 'Para la máquina sumá cuota + mantenimiento. Para el personal multiplicá 2 × sueldo bruto × 1,25 (por el 25% de cargas).'
+    ex: `Compras netas: ${M(compras)} − ${M(devCompras)} = ${M(comprasNetas)}. Luego CMV: ${M(ei)} + ${M(comprasNetas)} − ${M(ef)} = ${M(cmv)}.`,
+    h: 'Las devoluciones sobre compras restan a las compras brutas. Al resultado sumale la Existencia Inicial y restale la Existencia Final.'
   };
 }
 
@@ -1641,11 +1646,16 @@ function caseConstitucionSociedad(client) {
   const forma = P(['SRL','SAS','SA']);
   const capital = R(8,25)*100000;
   return {
-    k:'Constitución de sociedad · Borrador de estatuto', fee:12500, pen:18,
+    k:'Constitución de sociedad · Borrador de estatuto', fee:12500, pen:18, signable:true,
     cid:client.cid, av:'🤝', nm:`${client.nm} y su socio`, reg:'Proyecto societario', cat:null, actName:act.n,
     tipoPersona:'humana', formaJuridica:'', societyFormation:true, societyName:nombre,
     say:`Hola, con mi socio queremos formalizar el negocio. Pensamos llamarlo “${nombre}” y necesitamos que nos orienten para constituir una sociedad. No sabemos qué poner en el estatuto.`,
-    html:`<p><b>Reunión con los futuros socios.</b> Actividad propuesta: ${act.n}. Capital inicial estimado: ${M(capital)}. Prepará un borrador didáctico del estatuto. Elegí la forma societaria, denominación, capital, administración y plazo.</p><p class="notice">El estatuto real requiere revisión profesional, disponibilidad de denominación, cumplimiento de la Ley General de Sociedades y requisitos del registro competente. La SAS tiene normativa y trámite específicos según jurisdicción.</p>`,
+    html:`<div class="doc-paper" id="doc-to-sign">
+      <div class="doc-header"><span>BORRADOR DE ESTATUTO SOCIETARIO</span><span>Proyecto: ${nombre}</span></div>
+      <p><b>Reunión con los futuros socios.</b> Actividad propuesta: ${act.n}. Capital inicial estimado: ${M(capital)}. Prepará un borrador didáctico del estatuto. Elegí la forma societaria, denominación, capital, administración y plazo.</p>
+      <p class="notice">El estatuto real requiere revisión profesional, disponibilidad de denominación, cumplimiento de la Ley General de Sociedades y requisitos del registro competente. La SAS tiene normativa y trámite específicos según jurisdicción.</p>
+      <div id="stamp-slot"></div>
+    </div>`,
     f:[
       {l:'Forma jurídica elegida para este caso práctico',o:['SRL','SAS','SA'],a:forma},
       {l:'Denominación social propuesta',o:[nombre,'La empresa del socio','Nombre comercial sin tipo societario'],a:nombre},
@@ -1672,17 +1682,17 @@ function buildCaseForClient(client) {
     else if (client.etapa === 2) result = caseMonoExclusion(client);
     else result = casePortalIva(client);
   } else if (client.historiaTipo === 'pyme_expansion') {
-    if (client.etapa === 0) result = caseMaquinaVsPersonal(client);
+    if (client.etapa === 0) result = P([caseCmv, casePuntoEquilibrio])(client);
     else if (client.etapa === 1) result = P([casePuntoEquilibrio, caseSueldos])(client);
     else if (client.etapa === 2) result = P([caseCertif, caseBalance])(client);
     else {
-      const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseMaquinaVsPersonal];
+      const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseCmv];
       result = P(generators)(client);
     }
   } else if (client.reg === 'Monotributista' && client.tipoPersona === 'humana') {
     result = P([caseEmitirFactura, caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica])(client);
   } else {
-    result = P([casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseMaquinaVsPersonal])(client);
+    result = P([casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseCmv])(client);
   }
   result.tipoPersona = client.tipoPersona;
   result.formaJuridica = client.formaJuridica;
@@ -1782,7 +1792,7 @@ function renderDayIntro() {
 function startOnboarding(){
   S.onboarded = true;
   save();
-  renderDayIntro();
+  beginWork();
 }
 
 
@@ -1942,7 +1952,7 @@ function show() {
     <label>${f.l}
       ${f.o
         ? `<select id="f${i}"><option value="">Seleccioná una opción...</option>${f.o.map(o => `<option>${o}</option>`).join('')}</select>`
-        : `<input id="f${i}" type="number" inputmode="decimal" step="any" placeholder="Ingresá el importe">`
+        : `<input id="f${i}" type="text" inputmode="decimal" placeholder="Ej: 590000 o 590.000">`
       }
     </label>
   `).join('');
@@ -2014,22 +2024,28 @@ function stampDocument() {
 }
 
 function deliver() {
-  stopPatienceTimer();
   const t = D.q[D.i];
   for (let i = 0; i < t.f.length; i++) {
-    if ($('#f' + i).value === '') {
+    if ($('#f' + i).value.trim() === '') {
       $('#fb').innerHTML = '<div class="fb n">Completá todos los campos antes de entregar el trámite.</div>';
       return;
     }
   }
+  stopPatienceTimer();
 
   const chosen = $('#f0').value;
+  const parseArNum = s => {
+    const clean = String(s || '').trim().replace(/\$/g, '').replace(/\s+/g, '');
+    if (clean.includes(',')) return parseFloat(clean.replace(/\./g, '').replace(',', '.'));
+    if (/^\d{1,3}(\.\d{3})+$/.test(clean)) return parseFloat(clean.replace(/\./g, ''));
+    return parseFloat(clean);
+  };
   const ok = t.f.every((f, i) => {
     const v = $('#f' + i).value;
-    return f.o ? v === f.a : Math.abs(parseFloat(v) - f.a) < 2;
+    return f.o ? v === f.a : Math.abs(parseArNum(v) - f.a) < 2;
   });
 
-  if (t.signable && (chosen.startsWith('Firmar') || chosen.startsWith('Estampar'))) {
+  if (t.signable && (chosen.startsWith('Firmar') || chosen.startsWith('Estampar') || (t.societyFormation && ok))) {
     stampDocument();
   }
 
@@ -2077,7 +2093,7 @@ function deliver() {
       updateClientStory(nuevoFijo, t);
       S.clients.push(nuevoFijo);
       const resumenEstatuto = esSociedad
-        ? `<div class="card" style="margin-top:8px"><h4>📄 Borrador de estatuto · ${nombreCliente}</h4><ul>${t.f.map(f => `<li><b>${f.l}:</b> ${f.a}</li>`).join('')}</ul><p><b>Capital estimado informado:</b> ${M(t.societyCapital)}. <small>Faltan completar y verificar datos de socios, domicilio legal, objeto específico, distribución de cuotas/acciones, integración, autoridades, fiscalización si corresponde y demás cláusulas exigibles para el tipo y jurisdicción.</small></p></div>`
+        ? `<div class="doc-paper" style="margin-top:8px"><div class="doc-header"><span>📄 BORRADOR DE ESTATUTO · ${nombreCliente}</span><span>${formaElegida}</span></div><ul>${t.f.map(f => `<li><b>${f.l}:</b> ${f.a}</li>`).join('')}</ul><p><b>Capital estimado informado:</b> ${M(t.societyCapital)}. <small>Faltan completar y verificar datos de socios, domicilio legal, objeto específico, distribución de cuotas/acciones, integración, autoridades, fiscalización si corresponde y demás cláusulas exigibles para el tipo y jurisdicción.</small></p><div class="stamp-area"><div style="text-align:center">${S.sigData ? `<img src="${S.sigData}" style="max-height:48px;display:block;margin:0 auto">` : ''}<small style="border-top:1px solid var(--ink);padding-top:2px;display:block">Firma ficticia · Simulación</small></div><div class="stamp-box">SIMULACIÓN<br>${S.profName}<br>${S.mat}</div></div></div>`
         : '';
       churnMsg = esSociedad
         ? `<div class="churn-alert gain">🏢 ¡Los socios aprobaron el borrador de trabajo! <b>${nombreCliente}</b> inicia el proceso de constitución y queda como cliente del estudio. La inscripción registral todavía no se considera realizada.</div>${resumenEstatuto}`
