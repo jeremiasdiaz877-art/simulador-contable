@@ -285,7 +285,7 @@ const IIBB_RATES = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0];
 const LINKS = {
   estudio: 'https://wa.me/5492281590674?text=Hola%20Jerem%C3%ADas,%20vengo%20del%20Simulador%20de%20Contador%20y%20queria%20hacerte%20una%20consulta',
   sistema: 'https://librodegestion.com.ar',
-  cafecito: '',
+  matecito: '', // Pegá acá tu link de Matecito cuando te lo validen (ej: 'https://matecito.co/tuusuario')
   arcaMono: 'https://www.arca.gob.ar/monotributo/categorias.asp',
   arcaIVA: 'https://www.arca.gob.ar/iva/iva-simple/confeccion-declaracion.asp',
   arbaIBS: 'https://www.arba.gov.ar/IBSimplificado/IBS/'
@@ -899,6 +899,10 @@ function renderHeader() {
   $('#topes').innerHTML = '<div style="overflow-x:auto"><table><tr><th>Categoría</th><th class="r">Ingresos anuales</th><th class="r">Superficie</th><th class="r">Energía/año</th><th class="r">Alquiler/año</th></tr>' +
     TOP.map((t,i) => `<tr><td>${t[0]}</td><td class="r">${M(t[1]*1e6)}</td><td class="r">${MONO_PARAMS[i][1]} m²</td><td class="r">${MONO_PARAMS[i][2].toLocaleString('es-AR')} kWh</td><td class="r">${M(MONO_PARAMS[i][3])}</td></tr>`).join('') +
     `<tr><td colspan="4">Precio unitario máximo de venta de cosas muebles</td><td class="r">${M(MAX_UNIT_PRICE_GOODS)}</td></tr></table></div>` +
+    `<h4 style="margin-top:12px">IIBB Simplificado ARBA (cuota mensual fija de referencia)</h4>` +
+    '<div style="overflow-x:auto"><table><tr><th>Categoría</th><th class="r">Servicios</th><th class="r">Venta de bienes</th></tr>' +
+    TOP.map((t,i) => `<tr><td>${t[0]}</td><td class="r">${M(IBS_PBA.servicios[i])}</td><td class="r">${M(IBS_PBA.bienes[i])}</td></tr>`).join('') +
+    '</table></div>' +
     `<p><small>Referencia: parámetros publicados desde ${TOP_EFFECTIVE_DATE}. La superficie afectada no se considera, en general, en localidades de hasta 40.000 habitantes, salvo excepciones indicadas por ARCA. También se controla la cantidad de actividades/unidades e importaciones para reventa.</small></p>`;
 
   let fl = `<span>Simulador Contable Argentino · Edición revisada 16/12/2026 · Guardado local y copia de seguridad disponible</span><span>`;
@@ -906,6 +910,7 @@ function renderHeader() {
   if (LINKS.arcaIVA) fl += ` · <a href="${LINKS.arcaIVA}" target="_blank" rel="noopener">IVA Simple</a>`;
   if (LINKS.arbaIBS) fl += ` · <a href="${LINKS.arbaIBS}" target="_blank" rel="noopener">IIBB Simplificado ARBA</a>`;
   if (LINKS.estudio) fl += ` · <a href="${LINKS.estudio}" target="_blank" rel="noopener">Contacto</a>`;
+  if (LINKS.matecito) fl += ` · <a href="${LINKS.matecito}" target="_blank" rel="noopener">🧉 Invitame un Matecito</a>`;
   fl += `</span>`;
   $('#footer-links').innerHTML = fl;
 }
@@ -999,17 +1004,58 @@ function casePortalIva(client) {
   const rate = act.iva;
   const df = Math.round(V * (rate / 100));
   const cf = Math.round(C * (rate / 100));
-  const saldo = Math.max(0, df - cf - saf - retPerc - pagosCuenta);
+
+  // 1er párrafo: Saldo Técnico (DF - CF - Saldo a favor técnico anterior)
+  const diffTec = df - cf - saf;
+  const tecTipo = diffTec > 0
+    ? 'A favor de ARCA (a cubrir con pagos a cuenta o pagar)'
+    : diffTec < 0
+      ? 'Saldo Técnico a favor del contribuyente'
+      : 'Neutro ($0)';
+  const tecMonto = Math.abs(diffTec);
+  const stFisco = Math.max(0, diffTec);
+
+  // 2do párrafo: Saldo de Libre Disponibilidad (SLD) o Saldo a pagar a ARCA
+  const totalPagos = retPerc + pagosCuenta;
+  const diffFinal = stFisco - totalPagos;
+  const finalTipo = diffFinal > 0
+    ? 'Saldo a pagar a ARCA'
+    : diffFinal < 0
+      ? 'Saldo de Libre Disponibilidad (SLD) a favor del contribuyente'
+      : 'Saldo $0';
+  const finalMonto = Math.abs(diffFinal);
+
+  const tecOpts = [
+    'A favor de ARCA (a cubrir con pagos a cuenta o pagar)',
+    'Saldo Técnico a favor del contribuyente',
+    'Neutro ($0)'
+  ];
+  const finalOpts = [
+    'Saldo a pagar a ARCA',
+    'Saldo de Libre Disponibilidad (SLD) a favor del contribuyente',
+    'Saldo $0'
+  ];
+
+  const exTec = diffTec > 0
+    ? `Saldo Técnico a favor de ARCA de ${M(tecMonto)}`
+    : diffTec < 0
+      ? `Saldo Técnico a favor del contribuyente de ${M(tecMonto)} (se traslada al período siguiente; no se mezcla con retenciones ni percepciones)`
+      : `Saldo Técnico neutro ($0)`;
+  const exFinal = diffFinal > 0
+    ? `Saldo a pagar a ARCA de ${M(finalMonto)}`
+    : diffFinal < 0
+      ? `Saldo de Libre Disponibilidad (SLD) a favor del contribuyente de ${M(finalMonto)} (a pagar: $0)`
+      : `Resultado final $0`;
 
   return {
     k: 'IVA Simple · Portal IVA y declaración jurada F.2051',
     fee: 10500, pen: 7,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
-    say: 'Te traje los comprobantes del mes. Necesito validar las compras y ventas, registrar las operaciones y presentar IVA Simple (F.2051) en Portal IVA.',
+    say: 'Te traje los comprobantes del mes. Necesito validar las compras y ventas, determinar el Saldo Técnico y el Saldo de Libre Disponibilidad o a pagar, y presentar IVA Simple (F.2051).',
     html: `<div class="doc-paper">
       <div class="doc-header"><span>ARCA · IVA SIMPLE / PORTAL IVA</span><span>DDJJ mensual F.2051</span></div>
       <p><b>Actividad declarada:</b> ${act.n}</p>
-      <p><small>Revisá los comprobantes incluidos en el Registro Electrónico de Operaciones y validá los datos antes de determinar el impuesto.</small></p>
+      <p><small>Determiná primero el Saldo Técnico (1.º párrafo) y luego descontá retenciones, percepciones y pagos a cuenta para definir el saldo a pagar o el Saldo de Libre Disponibilidad (2.º párrafo).</small></p>
       <table>
         <tr><td>Libro IVA Ventas (Neto gravado del período)</td><td class="r">${M(V)}</td></tr>
         <tr><td>Libro IVA Compras (Neto con crédito fiscal)</td><td class="r">${M(C)}</td></tr>
@@ -1020,10 +1066,13 @@ function casePortalIva(client) {
     </div>`,
     f: [
       { l: '1. Alícuota de IVA aplicable según la actividad (%)', o: IVA_RATES.map(r => r + '%'), a: rate + '%' },
-      { l: '2. Saldo F.2051 a pagar ($)', o: null, a: saldo }
+      { l: '2. Resultado del Saldo Técnico (1.º párrafo)', o: tecOpts, a: tecTipo },
+      { l: '3. Importe del Saldo Técnico ($, sin signo negativo)', o: null, a: tecMonto },
+      { l: '4. Resultado final F.2051 (2.º párrafo)', o: finalOpts, a: finalTipo },
+      { l: '5. Importe final a pagar o SLD ($, sin signo negativo)', o: null, a: finalMonto }
     ],
-    ex: `En este ejercicio se aplica IVA del ${rate}%. Débito Fiscal: ${M(df)} − Crédito Fiscal: ${M(cf)} − saldo a favor (${M(saf)}) − retenciones/percepciones (${M(retPerc)}) − pagos a cuenta (${M(pagosCuenta)}) = ${M(saldo)} de saldo a ingresar.`,
-    h: `Primero validá los comprobantes de ventas y compras. Luego determiná débito y crédito fiscal y revisá saldos a favor, retenciones, percepciones y pagos a cuenta informados.`
+    ex: `En este ejercicio se aplica IVA del ${rate}%. DF: ${M(df)} − CF: ${M(cf)} − Saldo a favor técnico anterior: ${M(saf)} → ${exTec}. Luego, sobre ${M(stFisco)} a favor de ARCA se descuentan retenciones/percepciones (${M(retPerc)}) y pagos a cuenta (${M(pagosCuenta)}) = ${exFinal}.`,
+    h: `El Saldo Técnico surge de DF − CF − Saldo Técnico anterior. Si queda a favor del contribuyente, NO se suma a retenciones/percepciones: estas últimas pasan íntegras a Saldo de Libre Disponibilidad (SLD).`
   };
 }
 
@@ -1098,7 +1147,7 @@ function caseIibbSimplificado(client) {
         <tr><td>Tipo de persona</td><td class="r">Persona humana</td></tr>
         <tr><td>Monotributo nacional</td><td class="r">Categoría ${client.cat}</td></tr>
         <tr><td>Actividad</td><td class="r">${activityType === 'servicios' ? 'Servicios' : 'Venta de cosas muebles'}</td></tr>
-        <tr><td>Componente provincial fijo mensual de referencia</td><td class="r"><b>${M(cuotaPBA)}</b></td></tr>
+        <tr><td>Componente provincial fijo mensual</td><td class="r"><i>Consultar tabla desplegable de referencia abajo</i></td></tr>
       </table>
     </div>`,
     f: [
@@ -1388,14 +1437,137 @@ function caseEtica(client) {
   };
 }
 
+
+function caseEmitirFactura(client) {
+  const act = getAct(client.actId);
+  const emisorEsRI = client.reg === 'Responsable Inscripto';
+  const receptores = emisorEsRI
+    ? [
+        { n: 'Responsable Inscripto', tipo: 'A', desc: 'una empresa o profesional inscripto en IVA' },
+        { n: 'Consumidor Final', tipo: 'B', desc: 'un cliente particular (Consumidor Final)' },
+        { n: 'Exento en IVA', tipo: 'B', desc: 'una entidad exenta en IVA' },
+        { n: 'Monotributista', tipo: 'A', desc: 'un contribuyente monotributista (según RG 5003)' }
+      ]
+    : [
+        { n: 'Responsable Inscripto', tipo: 'C', desc: 'una empresa inscripta en IVA' },
+        { n: 'Consumidor Final', tipo: 'C', desc: 'un cliente particular (Consumidor Final)' },
+        { n: 'Monotributista', tipo: 'C', desc: 'otro monotributista' }
+      ];
+  const rec = P(receptores);
+  const rate = emisorEsRI ? act.iva : 0;
+  const neto = R(10, 90) * 10000;
+  const ivaMonto = emisorEsRI ? Math.round(neto * (rate / 100)) : 0;
+  const total = neto + ivaMonto;
+  const discrimina = rec.tipo === 'A'
+    ? 'Sí: se discrimina el IVA por separado'
+    : 'No: el importe va sin discriminar IVA';
+  const discOpts = [
+    'Sí: se discrimina el IVA por separado',
+    'No: el importe va sin discriminar IVA'
+  ];
+
+  return {
+    k: 'Emisión de Comprobantes en Línea · Facturación Electrónica',
+    fee: 8500, pen: 6,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    say: `Acabo de cerrar una venta a ${rec.desc} por un valor neto de ${M(neto)}. ¿Qué factura tengo que emitir y por cuánto sale el comprobante?`,
+    html: `<div class="doc-paper">
+      <div class="doc-header"><span>ARCA · COMPROBANTES EN LÍNEA</span><span>Emisión de Factura Electrónica</span></div>
+      <table>
+        <tr><td>Condición del emisor</td><td class="r"><b>${client.reg}</b></td></tr>
+        <tr><td>Condición del receptor</td><td class="r"><b>${rec.n}</b></td></tr>
+        <tr><td>Actividad del emisor</td><td class="r">${act.n}</td></tr>
+        <tr><td>Importe neto de la operación</td><td class="r"><b>${M(neto)}</b></td></tr>
+        <tr><td>Alícuota IVA aplicable (si corresponde)</td><td class="r">${emisorEsRI ? rate + '%' : 'No aplica (Monotributo)'}</td></tr>
+      </table>
+    </div>`,
+    f: [
+      { l: '1. Tipo de factura que corresponde emitir', o: ['Factura A', 'Factura B', 'Factura C'], a: `Factura ${rec.tipo}` },
+      { l: '2. ¿Se discrimina el IVA en el comprobante?', o: discOpts, a: discrimina },
+      { l: '3. Importe total final de la factura ($)', o: null, a: total }
+    ],
+    ex: emisorEsRI
+      ? `Un ${client.reg} le emite Factura ${rec.tipo} a un ${rec.n}. Neto: ${M(neto)} + IVA (${rate}%): ${M(ivaMonto)} = Total ${M(total)}.`
+      : `Un Monotributista siempre emite Factura C sin discriminar IVA, sin importar la condición del comprador. Total: ${M(total)}.`,
+    h: 'RI → RI o Monotributista: Factura A (discrimina IVA). RI → Consumidor Final o Exento: Factura B (IVA incluido). Monotributista → cualquiera: Factura C.'
+  };
+}
+
+function casePuntoEquilibrio(client) {
+  const act = getAct(client.actId);
+  const cv = R(4, 15) * 1000;
+  const margen = R(3, 12) * 1000;
+  const pv = cv + margen;
+  const units = R(40, 180);
+  const cf = margen * units;
+  return {
+    k: 'Consultoría Estratégica PyME · Punto de Equilibrio',
+    fee: 14500, pen: 7,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    say: 'Antes de fijar objetivos del mes, quiero saber cuántas unidades tengo que vender como mínimo para cubrir todos los costos fijos sin perder plata.',
+    html: `<div class="doc-paper">
+      <div class="doc-header"><span>ASESORÍA FINANCIERA PYME</span><span>Análisis de Punto de Equilibrio</span></div>
+      <p><b>Estructura mensual del negocio:</b></p>
+      <table>
+        <tr><td>Costos fijos totales (alquiler, servicios, sueldos)</td><td class="r"><b>${M(cf)}</b></td></tr>
+        <tr><td>Precio de venta unitario</td><td class="r">${M(pv)}</td></tr>
+        <tr><td>Costo variable unitario</td><td class="r">${M(cv)}</td></tr>
+      </table>
+      <p><small>Fórmula: Punto de equilibrio (unidades) = Costos Fijos ÷ (Precio de Venta − Costo Variable).</small></p>
+    </div>`,
+    f: [
+      { l: '1. Contribución marginal unitaria (PV − CV) ($)', o: null, a: margen },
+      { l: '2. Unidades necesarias para el punto de equilibrio', o: null, a: units }
+    ],
+    ex: `Cada unidad aporta ${M(margen)} de contribución marginal (${M(pv)} − ${M(cv)}). Para cubrir ${M(cf)} de costos fijos se necesitan exactamente ${units} unidades.`,
+    h: 'Primero restá Precio de venta menos Costo variable. Después dividí los Costos fijos totales por esa diferencia.'
+  };
+}
+
+function caseMaquinaVsPersonal(client) {
+  const act = getAct(client.actId);
+  const cuotaMaq = R(30, 85) * 10000;
+  const mantMaq = R(5, 15) * 10000;
+  const totalMaq = cuotaMaq + mantMaq;
+  const cantPers = 2;
+  const sueldoUno = R(45, 95) * 10000;
+  const cargasPct = 25;
+  const costoPersMes = Math.round(cantPers * sueldoUno * (1 + cargasPct / 100));
+  const conviene = totalMaq < costoPersMes ? 'Comprar la máquina (menor costo mensual)' : 'Contratar personal (menor costo mensual)';
+  const diff = Math.abs(totalMaq - costoPersMes);
+  return {
+    k: 'Consultoría Estratégica CFO · ¿Máquina o Personal?',
+    fee: 16500, pen: 8,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    say: 'Necesitamos aumentar la capacidad de producción. ¿Nos conviene financiar una máquina nueva o sumar dos operarios más?',
+    html: `<div class="doc-paper">
+      <div class="doc-header"><span>DECISIÓN DE INVERSIÓN · CFO PYME</span><span>Comparativa mensual estimada</span></div>
+      <table>
+        <tr><td><b>Opción A:</b> Cuota de financiación de la máquina</td><td class="r">${M(cuotaMaq)} / mes</td></tr>
+        <tr><td>Mantenimiento y energía adicional de la máquina</td><td class="r">${M(mantMaq)} / mes</td></tr>
+        <tr><td><b>Opción B:</b> ${cantPers} operarios (sueldo bruto c/u)</td><td class="r">${M(sueldoUno)} / mes</td></tr>
+        <tr><td>Cargas sociales y costos laborales adicionales</td><td class="r">${cargasPct}% sobre bruto</td></tr>
+      </table>
+      <p><small>Compará el desembolso total mensual de cada alternativa para emitir tu recomendación.</small></p>
+    </div>`,
+    f: [
+      { l: '1. Costo mensual total de la máquina ($)', o: null, a: totalMaq },
+      { l: '2. Costo laboral mensual total de los 2 operarios ($)', o: null, a: costoPersMes },
+      { l: '3. Recomendación estratégica', o: ['Comprar la máquina (menor costo mensual)', 'Contratar personal (menor costo mensual)'], a: conviene }
+    ],
+    ex: `Máquina: ${M(cuotaMaq)} + ${M(mantMaq)} = ${M(totalMaq)}/mes. Personal: ${cantPers} × ${M(sueldoUno)} × 1,25 = ${M(costoPersMes)}/mes. Diferencia a favor: ${M(diff)}/mes → ${conviene}.`,
+    h: 'Para la máquina sumá cuota + mantenimiento. Para el personal multiplicá 2 × sueldo bruto × 1,25 (por el 25% de cargas).'
+  };
+}
+
 function buildCaseForClient(client) {
   normalizeClient(client);
   let result;
   if (client.reg === 'Monotributista' && client.tipoPersona === 'humana') {
-    const generators = [caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica];
+    const generators = [caseEmitirFactura, caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica];
     result = P(generators)(client);
   } else {
-    const generators = [casePortalIva, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica];
+    const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseMaquinaVsPersonal];
     result = P(generators)(client);
   }
   result.tipoPersona = client.tipoPersona;
@@ -1812,6 +1984,10 @@ function renderCloseScreen() {
       </div>
     </div>
 
+    ${LINKS.matecito ? `<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <span>🧉 ¿Te sirvió el simulador para practicar? Podés apoyar el proyecto y la futura versión 3D.</span>
+      <a href="${LINKS.matecito}" target="_blank" rel="noopener"><button class="gold">Invitame un Matecito</button></a>
+    </div>` : ''}
     <div class="card" style="text-align:right">
       <button class="ok" onclick="advanceNextDay()">Cerrar libro y comenzar Día ${S.day + 1} →</button>
     </div>
@@ -1848,13 +2024,19 @@ function registerDayHistory() {
 }
 
 function advanceNextDay() {
-  registerDayHistory();
   const stillUnpaid = dayBills.filter(b => !b.paid);
   if (stillUnpaid.some(b => b.overdue)) {
+    const names = stillUnpaid.filter(b => b.overdue).map(b => b.n).join(', ');
+    const proceed = confirm(
+      `⚠️ ¡ATENCIÓN! Tenés boleta(s) vencida(s) sin pagar:\n${names}\n\nSi cerrás el día así, te cortarán los servicios y perderás la partida.\n¿Querés cerrar el día igual? (Tocá Cancelar para volver y pagarlas)`
+    );
+    if (!proceed) return;
+    registerDayHistory();
     S.over = 'Te cortaron los servicios y te desalojaron por acumular boletas vencidas impagas.';
     save();
     return fin();
   }
+  registerDayHistory();
   S.unpaid = stillUnpaid.map(b => ({ id: b.id, n: b.n, c: b.c, amt: b.amt }));
   S.day++;
   dayBills = [];
