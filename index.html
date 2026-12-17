@@ -1682,17 +1682,21 @@ function buildCaseForClient(client) {
     else if (client.etapa === 2) result = caseMonoExclusion(client);
     else result = casePortalIva(client);
   } else if (client.historiaTipo === 'pyme_expansion') {
-    if (client.etapa === 0) result = P([caseCmv, casePuntoEquilibrio])(client);
+    const esBienes = getAct(client.actId).tipo === 'bienes';
+    if (client.etapa === 0) result = P(esBienes ? [caseCmv, casePuntoEquilibrio] : [casePuntoEquilibrio, casePortalIva])(client);
     else if (client.etapa === 1) result = P([casePuntoEquilibrio, caseSueldos])(client);
     else if (client.etapa === 2) result = P([caseCertif, caseBalance])(client);
     else {
-      const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseCmv];
+      const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio];
+      if (esBienes) generators.push(caseCmv);
       result = P(generators)(client);
     }
   } else if (client.reg === 'Monotributista' && client.tipoPersona === 'humana') {
     result = P([caseEmitirFactura, caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica])(client);
   } else {
-    result = P([casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseCmv])(client);
+    const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio];
+    if (getAct(client.actId).tipo === 'bienes') generators.push(caseCmv);
+    result = P(generators)(client);
   }
   result.tipoPersona = client.tipoPersona;
   result.formaJuridica = client.formaJuridica;
@@ -2074,7 +2078,8 @@ function deliver() {
       if (S.clients.length < 12 && Math.random() < recruitChance) {
         const nuevo = makeClient();
         S.clients.push(nuevo);
-        churnMsg = `<div class="churn-alert gain">🤝 ¡${t.nm} quedó muy conforme y te recomendó un nuevo cliente fijo: <b>${nuevo.nm}</b> (${nuevo.reg})!</div>`;
+        const nuevoTipo = nuevo.tipoPersona === 'juridica' ? `Persona jurídica · ${nuevo.formaJuridica || 'Sociedad'}` : 'Persona humana';
+        churnMsg = `<div class="churn-alert gain">🤝 ¡${t.nm} quedó muy conforme y te recomendó un nuevo cliente fijo: <b>${nuevo.nm}</b> (${nuevoTipo} · ${nuevo.reg})!</div>`;
       }
     } else {
       const esSociedad = !!t.societyFormation;
