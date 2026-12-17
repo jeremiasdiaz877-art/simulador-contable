@@ -41,6 +41,15 @@ h1,h2,h3,h4{font-family:"Iowan Old Style",Georgia,serif;margin:.2em 0}
 .sig-preview small{font-size:.75em;color:var(--mut)}
 
 /* Cliente y documento */
+.scene{border-radius:12px;overflow:hidden;border:1px solid var(--line);margin:6px 0 10px;line-height:0}
+.scene svg{width:100%;height:auto;display:block}
+.wait{line-height:1.4;padding:6px 10px;background:var(--card);color:var(--mut);font-size:.9em;border-top:1px solid var(--line)}
+.scene+.desk .av{display:none}
+@keyframes dsSteam{0%{opacity:0;transform:translateY(0)}50%{opacity:.8}100%{opacity:0;transform:translateY(-12px)}}
+@keyframes dsBob{50%{transform:translateY(-3px)}}
+.steam{animation:dsSteam 2.6s ease-in infinite}
+.cl{animation:dsBob 3s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.steam,.cl{animation:none}}
 .desk{display:flex;gap:12px;align-items:flex-start;margin:10px 0}
 .av{font-size:3em;line-height:1;background:var(--bg);padding:8px;border-radius:12px;border:1px solid var(--line)}
 .say{background:var(--bg);border-radius:10px;padding:10px 14px;flex:1;border-left:4px solid var(--acc)}
@@ -146,6 +155,14 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
 .notice{background:rgba(184,122,16,.12);border:1px solid var(--gold);border-radius:8px;padding:9px 12px;margin:6px 0 10px;font-size:.88em}
 .person-badge{border-color:#7b8790;color:var(--mut)}
 .status-ok{color:var(--ok)}.status-warn{color:var(--bad)}
+.welcome-hero{padding:24px;border-radius:14px;background:linear-gradient(135deg,rgba(15,92,122,.18),rgba(25,123,161,.06));border:1px solid var(--line);margin-bottom:12px}
+.welcome-hero h2{font-size:1.8rem;margin:0 0 8px}.welcome-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.patience{border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin:8px 0 12px;background:var(--bg)}
+.patience-top{display:flex;justify-content:space-between;gap:8px;font-size:.88em;margin-bottom:6px}
+.patience-track{height:9px;border-radius:9px;background:var(--line);overflow:hidden}.patience-fill{height:100%;width:100%;background:var(--ok);transition:width .5s linear}
+.patience-fill.warn{background:var(--gold)}.patience-fill.critical{background:var(--bad)}
+.tutorial-tip{border-left:4px solid var(--acc);background:rgba(15,92,122,.09);padding:10px 13px;border-radius:7px;margin:10px 0;font-size:.92em}
+.sound-toggle{font-size:.82em;padding:6px 10px}
 @media(max-width:640px){.desk,.grid2{grid-template-columns:1fr;flex-direction:column}}
 </style>
 </head>
@@ -177,7 +194,7 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
 
   <details class="card">
     <summary>👥 Cartera Actual de Clientes del Estudio (<span id="roster-count">0</span>)</summary>
-    <p><small>Si resolvés bien sus trámites, siguen en tu estudio y te recomiendan nuevos clientes. Si te equivocás, se enojan y se van a otro contador.</small></p>
+    <p><small>Los clientes nuevos pueden llegar con consultas generales o proyectos de sociedad. Escuchá, diagnosticá, pedí respaldo y definí el alcance antes de iniciar un trámite. Si resolvés bien, vuelven y te recomiendan.</small></p>
     <div class="roster-grid" id="roster-list"></div>
   </details>
 
@@ -590,6 +607,12 @@ function inferPersonaType(c) {
 function normalizeClient(c) {
   if (!c || typeof c !== 'object') c = {};
   c.cid = c.cid || `c_${Date.now()}_${R(100,999)}`;
+  c.visitas = Math.max(0, Number(c.visitas) || 0);
+  c.etapa = Math.max(0, Number(c.etapa) || 0);
+  c.ultimoTramite = c.ultimoTramite || '';
+  c.ultimaVisita = Number(c.ultimaVisita) || 0;
+  c.historial = Array.isArray(c.historial) ? c.historial : [];
+  c.historiaTipo = c.historiaTipo || (c.reg === 'Monotributista' ? 'mono_crecimiento' : 'pyme_expansion');
   c.tipoPersona = inferPersonaType(c);
   if (c.tipoPersona === 'juridica') {
     const match = `${c.nm || ''} ${c.formaJuridica || ''}`.toUpperCase().match(/SRL|S\.R\.L\.|SAS|S\.A\.S\.|SA|S\.A\./);
@@ -643,7 +666,7 @@ function makeClient(forceRegime = null, forceTipoPersona = null) {
 
 function fresh() {
   const state = {
-    day: 1, cash: 25000, rep: 65, xp: 0, up: [], staff: [], unpaid: [],
+    day: 1, cash: 25000, rep: 65, xp: 0, up: [], staff: [], unpaid: [], onboarded: false,
     over: '', profName: 'J. Díaz', mat: 'Matrícula simulada', sigData: '', clients: [], history: []
   };
   S = state;
@@ -657,10 +680,13 @@ function fresh() {
   return S;
 }
 
-const SAVE_KEY = 'contador-ar-v4';
-const LEGACY_SAVE_KEYS = ['contador-ar-v3'];
+const SAVE_KEY = 'contador-ar-v6';
+let patienceInterval = null;
+const PATIENCE_SECONDS = 150;
+let soundEnabled = false;
+const LEGACY_SAVE_KEYS = ['contador-ar-v5','contador-ar-v4','contador-ar-v3'];
 function savePayload() {
-  return { version: 4, savedAt: new Date().toISOString(), S, D, dayBills, phase, nextClientId };
+  return { version: 6, savedAt: new Date().toISOString(), S, D, dayBills, phase, nextClientId };
 }
 function setSaveStatus(ok, message = '') {
   const el = document.getElementById('save-status');
@@ -694,6 +720,7 @@ function applySaveData(raw) {
   S.profName = S.profName || 'J. Díaz';
   S.mat = S.mat || 'Matrícula simulada';
   S.sigData = S.sigData || '';
+  if (typeof S.onboarded !== 'boolean') S.onboarded = S.day > 1 || S.xp > 0;
   D = raw.D || null;
   dayBills = Array.isArray(raw.dayBills) ? raw.dayBills : [];
   phase = ['intro','work','close'].includes(raw.phase) ? raw.phase : 'intro';
@@ -785,6 +812,7 @@ function importSaveFromFile(event) {
 }
 
 function reset() {
+  stopPatienceTimer();
   if (confirm('¿Seguro que querés reiniciar toda la partida y empezar desde el Día 1?')) {
     fresh();
     D = null;
@@ -892,6 +920,9 @@ function renderHeader() {
         <div style="color:var(--mut);font-size:.83em">${act.n}</div>
         <div style="font-size:.82em;margin-top:3px">IIBB: <b>${c.iibbRegime}</b></div>
         <div style="font-size:.82em;margin-top:3px">Conformidad: <b>${c.sat}%</b></div>
+        <div style="font-size:.82em;margin-top:3px">Visitas al estudio: <b>${c.visitas || 0}</b></div>
+        ${c.ultimoTramite ? `<div style="font-size:.82em;margin-top:3px;color:var(--mut)">Último trámite: <b>${c.ultimoTramite}</b> · Día ${c.ultimaVisita}</div>` : '<div style="font-size:.82em;margin-top:3px;color:var(--mut)">Primera visita pendiente</div>'}
+        ${c.historial && c.historial.length ? `<details><summary>Ver historial (${c.historial.length})</summary><ul style="padding-left:18px;margin:5px 0">${c.historial.slice().reverse().map(h => `<li>Día ${h.dia}: ${h.tramite}</li>`).join('')}</ul></details>` : ''}
       </div>
     `;
   }).join('') || '<p>No te quedan clientes fijos en cartera. ¡Atendé bien a los nuevos que lleguen!</p>';
@@ -905,7 +936,7 @@ function renderHeader() {
     '</table></div>' +
     `<p><small>Referencia: parámetros publicados desde ${TOP_EFFECTIVE_DATE}. La superficie afectada no se considera, en general, en localidades de hasta 40.000 habitantes, salvo excepciones indicadas por ARCA. También se controla la cantidad de actividades/unidades e importaciones para reventa.</small></p>`;
 
-  let fl = `<span>Simulador Contable Argentino · Edición revisada 16/12/2026 · Guardado local y copia de seguridad disponible</span><span>`;
+  let fl = `<span>Simulador Contable Argentino · Edición Etapas 1 y 2 · 17/12/2026 · Guardado local y copia de seguridad disponible</span><span>`;
   if (LINKS.arcaMono) fl += `<a href="${LINKS.arcaMono}" target="_blank" rel="noopener">Escala ARCA</a>`;
   if (LINKS.arcaIVA) fl += ` · <a href="${LINKS.arcaIVA}" target="_blank" rel="noopener">IVA Simple</a>`;
   if (LINKS.arbaIBS) fl += ` · <a href="${LINKS.arbaIBS}" target="_blank" rel="noopener">IIBB Simplificado ARBA</a>`;
@@ -1560,22 +1591,140 @@ function caseMaquinaVsPersonal(client) {
   };
 }
 
+function caseMonoExclusion(client) {
+  const maxTop = TOP[TOP.length - 1][1] * 1e6;
+  const ingresos = Math.round(maxTop + R(2, 12) * 1000000);
+  const answer = 'Debe excluirse del Monotributo e inscribirse en el régimen general';
+  return {
+    k: 'Exclusión del Monotributo · Pase al Régimen General',
+    fee: 12500, pen: 8,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat,
+    actName: getAct(client.actId).n, tipoPersona: client.tipoPersona,
+    formaJuridica: client.formaJuridica, iibbRegime: client.iibbRegime,
+    jurisdicciones: client.jurisdicciones, actId: client.actId,
+    say: `Creció mucho mi negocio. En los últimos 12 meses facturé ${M(ingresos)}. ¿Puedo seguir en Monotributo o tengo que pasar al régimen general?`,
+    html: `<div class="doc-paper"><div class="doc-header"><span>ARCA · CONTROL DE EXCLUSIÓN</span><span>Últimos 12 meses</span></div>
+      <p><b>Ingresos brutos acumulados:</b> ${M(ingresos)}</p>
+      <p><b>Tope máximo de categoría K:</b> ${M(maxTop)}</p>
+      <p><small>El ejercicio se concentra en el parámetro de ingresos. En la práctica deben verificarse todas las causales y fechas aplicables.</small></p></div>`,
+    f: [{l:'¿Cuál es el encuadre que corresponde?',o:[answer,'Puede permanecer en categoría K','Debe recategorizarse a categoría K'],a:answer}],
+    ex:`Los ingresos de ${M(ingresos)} superan el tope máximo de categoría K (${M(maxTop)}). Debe evaluarse la exclusión y el alta en el régimen general como Responsable Inscripto.`,
+    h:'Cuando se supera el límite máximo del régimen simplificado, corresponde analizar la exclusión y el pase al régimen general.'
+  };
+}
+
+function caseEntrevistaInicial(client) {
+  const act = getAct(client.actId);
+  const objetivo = P([
+    {q:'Quiero empezar a vender por mi cuenta y no sé cómo inscribirme.', a:'Alta inicial y análisis del encuadre tributario', opts:['Alta inicial y análisis del encuadre tributario','Liquidación mensual de IVA','Certificación de ingresos']},
+    {q:'Tengo un negocio funcionando, pero estoy atrasado con papeles y vencimientos.', a:'Relevamiento de obligaciones y regularización', opts:['Relevamiento de obligaciones y regularización','Constitución de una sociedad','Liquidación de sueldos']},
+    {q:'Estoy creciendo y necesito saber si me conviene contratar personal.', a:'Análisis de costos laborales y planificación', opts:['Análisis de costos laborales y planificación','Alta inicial de Monotributo','Certificación de ingresos']}
+  ]);
+  return {
+    k:'Primera entrevista · Diagnóstico del cliente', fee:3200, pen:10,
+    cid:client.cid, av:client.av, nm:client.nm, reg:client.reg, cat:client.cat, actName:act.n,
+    say:`Hola, es la primera vez que vengo. ${objetivo.q} No sé bien qué documentación tengo que traer ni qué servicio necesito.`,
+    html:'<p><b>Tu tarea:</b> antes de hacer un trámite, identificá qué necesita, qué documentación pedir y cómo avanzar sin prometer resultados que todavía no verificaste.</p><p class="hint">Una buena atención empieza escuchando, relevando la situación y explicando los próximos pasos.</p>',
+    f:[
+      {l:'¿Cuál es el servicio inicial más adecuado?',o:objetivo.opts,a:objetivo.a},
+      {l:'¿Qué corresponde hacer antes de presentar o inscribir?',o:['Relevar actividad, situación fiscal, domicilio y documentación respaldatoria','Dar el alta inmediatamente sin revisar datos','Pedir solamente una foto del DNI'],a:'Relevar actividad, situación fiscal, domicilio y documentación respaldatoria'},
+      {l:'¿Qué compromiso le comunicás?',o:['Primero reviso la información y te confirmo alcance, costos y plazos','Te garantizo que mañana queda todo aprobado','No hace falta documentación'],a:'Primero reviso la información y te confirmo alcance, costos y plazos'}
+    ],
+    ex:'La entrevista inicial permite definir el alcance del trabajo, solicitar documentación y presupuestar con información suficiente. No se debe prometer una inscripción, aprobación o resultado sin verificar los requisitos.',
+    h:'Escuchá el objetivo, identificá el estado actual y pedí documentación antes de presupuestar.'
+  };
+}
+
+function caseConstitucionSociedad(client) {
+  const act = getAct(client.actId);
+  const nombre = P(['Horizonte Comercial','Pampa Servicios','Impulso Digital','Del Centro Distribuciones','Raíces Productivas']);
+  const forma = P(['SRL','SAS','SA']);
+  const capital = R(8,25)*100000;
+  return {
+    k:'Constitución de sociedad · Borrador de estatuto', fee:12500, pen:18,
+    cid:client.cid, av:'🤝', nm:`${client.nm} y su socio`, reg:'Proyecto societario', cat:null, actName:act.n,
+    tipoPersona:'humana', formaJuridica:'', societyFormation:true, societyName:nombre,
+    say:`Hola, con mi socio queremos formalizar el negocio. Pensamos llamarlo “${nombre}” y necesitamos que nos orienten para constituir una sociedad. No sabemos qué poner en el estatuto.`,
+    html:`<p><b>Reunión con los futuros socios.</b> Actividad propuesta: ${act.n}. Capital inicial estimado: ${M(capital)}. Prepará un borrador didáctico del estatuto. Elegí la forma societaria, denominación, capital, administración y plazo.</p><p class="notice">El estatuto real requiere revisión profesional, disponibilidad de denominación, cumplimiento de la Ley General de Sociedades y requisitos del registro competente. La SAS tiene normativa y trámite específicos según jurisdicción.</p>`,
+    f:[
+      {l:'Forma jurídica elegida para este caso práctico',o:['SRL','SAS','SA'],a:forma},
+      {l:'Denominación social propuesta',o:[nombre,'La empresa del socio','Nombre comercial sin tipo societario'],a:nombre},
+      {l:'Capital social que se incorpora al borrador',o:[M(capital),M(capital*2),M(capital/2)],a:M(capital)},
+      {l:'¿Cómo se integra el capital?',o:['Aportes de los socios, detallando dinero y/o bienes y su valuación','Ingresos futuros todavía no comprometidos','Préstamos personales sin documentar como aportes'],a:'Aportes de los socios, detallando dinero y/o bienes y su valuación'},
+      {l:'Administración y representación',o:['Designar gerente(s) o administrador(es) según el tipo societario y el estatuto','Dejar la administración sin responsables','Permitir que cualquier tercero represente sin autorización'],a:'Designar gerente(s) o administrador(es) según el tipo societario y el estatuto'},
+      {l:'Contenido esencial del objeto social',o:['Describir actividades concretas, lícitas y suficientemente determinadas','Escribir “hacer cualquier negocio” sin precisión','Copiar el objeto de otra empresa'],a:'Describir actividades concretas, lícitas y suficientemente determinadas'}
+    ],
+    ex:`El borrador debe identificar a los socios, denominación, domicilio, objeto, capital y aportes, plazo, administración, representación y reglas de funcionamiento. La forma SRL/SA/SAS cambia requisitos y órganos. El caso no reemplaza el instrumento ni la inscripción real.`,
+    h:'No existe un estatuto único para todas las sociedades: definí forma, socios, aportes, objeto, domicilio, duración y administración conforme al tipo elegido.',
+    societyCapital:capital
+  };
+}
+
 function buildCaseForClient(client) {
   normalizeClient(client);
   let result;
-  if (client.reg === 'Monotributista' && client.tipoPersona === 'humana') {
-    const generators = [caseEmitirFactura, caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica];
-    result = P(generators)(client);
+  // La primera atención de un cliente nuevo prioriza diagnóstico; algunos llegan con un proyecto societario.
+  if (client.isWalkIn && !client.visitas && Math.random() < 0.14) result = caseConstitucionSociedad(client);
+  else if (client.isWalkIn && !client.visitas && Math.random() < 0.72) result = caseEntrevistaInicial(client);
+  else if (client.historiaTipo === 'mono_crecimiento' && client.tipoPersona === 'humana' && client.reg === 'Monotributista') {
+    if (client.etapa === 0) result = P([caseMonoRecat, caseIibb])(client);
+    else if (client.etapa === 1) result = caseEmitirFactura(client);
+    else if (client.etapa === 2) result = caseMonoExclusion(client);
+    else result = casePortalIva(client);
+  } else if (client.historiaTipo === 'pyme_expansion') {
+    if (client.etapa === 0) result = caseMaquinaVsPersonal(client);
+    else if (client.etapa === 1) result = P([casePuntoEquilibrio, caseSueldos])(client);
+    else if (client.etapa === 2) result = P([caseCertif, caseBalance])(client);
+    else {
+      const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseMaquinaVsPersonal];
+      result = P(generators)(client);
+    }
+  } else if (client.reg === 'Monotributista' && client.tipoPersona === 'humana') {
+    result = P([caseEmitirFactura, caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica])(client);
   } else {
-    const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseMaquinaVsPersonal];
-    result = P(generators)(client);
+    result = P([casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseMaquinaVsPersonal])(client);
   }
   result.tipoPersona = client.tipoPersona;
   result.formaJuridica = client.formaJuridica;
   result.iibbRegime = client.iibbRegime;
   result.jurisdicciones = client.jurisdicciones;
   result.actId = client.actId;
+  result.storylineStage = client.etapa;
+  result.storylineType = client.historiaTipo;
+  if (client.visitas > 0 && client.ultimoTramite) {
+    result.say = `Hola, volví después de la consulta del Día ${client.ultimaVisita} sobre ${client.ultimoTramite}. ${result.say}`;
+  }
   return result;
+}
+
+function updateClientStory(client, task) {
+  client.historial = Array.isArray(client.historial) ? client.historial : [];
+  client.historial.push({dia:S.day, tramite:task.k, resultado:'Correcto'});
+  if (client.historial.length > 20) client.historial = client.historial.slice(-20);
+  client.visitas = (client.visitas || 0) + 1;
+  client.ultimoTramite = task.k;
+  client.ultimaVisita = S.day;
+
+  if (client.historiaTipo === 'mono_crecimiento') {
+    if (task.storylineStage === 0) {
+      if (task.f?.some(f => typeof f.a === 'string' && f.a.includes('Debe excluirse'))) {
+        client.etapa = 3;
+        client.reg = 'Responsable Inscripto';
+        client.cat = null;
+        client.iibbRegime = client.jurisdicciones > 1 ? 'Convenio Multilateral' : 'Contribuyente local ARBA';
+      } else client.etapa = 1;
+    }
+    else if (task.storylineStage === 1) client.etapa = 2;
+    else if (task.storylineStage === 2) {
+      client.etapa = 3;
+      client.reg = 'Responsable Inscripto';
+      client.cat = null;
+      client.iibbRegime = client.jurisdicciones > 1 ? 'Convenio Multilateral' : 'Contribuyente local ARBA';
+    } else client.etapa = Math.max(client.etapa, task.storylineStage + 1);
+  } else if (client.historiaTipo === 'pyme_expansion') {
+    client.etapa = Math.max(client.etapa, task.storylineStage + 1);
+  }
+  normalizeClient(client);
 }
 
 /* ==========================================================================
@@ -1583,7 +1732,6 @@ function buildCaseForClient(client) {
    ========================================================================== */
 function resumeGame() {
   if (S.over) return fin();
-  if (!S.sigData && S.day === 1 && S.xp === 0 && phase === 'intro') return openSigModal(true);
   renderHeader();
   if (phase === 'work' && D && D.q && D.i < D.q.length) {
     show();
@@ -1599,6 +1747,27 @@ function resumeGame() {
 function renderDayIntro() {
   const n = D && D.q ? D.q.length : 0;
   const ev = D && D.ev ? D.ev : EVENTOS[3];
+  if (!S.onboarded) {
+    $('#main').innerHTML = `
+      <div class="welcome-hero">
+        <div class="badge">SIMULADOR DE GESTIÓN PROFESIONAL</div>
+        <h2>Tu estudio contable empieza hoy.</h2>
+        <p>Vas a recibir clientes reales en espíritu: personas humanas, comercios y sociedades. Cada decisión impacta en la caja, la reputación y el futuro del estudio.</p>
+        <div class="grid2">
+          <div><b>📂 Atendé y resolvé</b><br><small>Entrevistá, revisá documentación y elegí el procedimiento adecuado.</small></div>
+          <div><b>⏳ Administrá tu tiempo</b><br><small>Los clientes esperan. Priorizá y evitá que se vayan disconformes.</small></div>
+          <div><b>📈 Hacé crecer el estudio</b><br><small>Sumá clientes, mejorá tu reputación y ampliá tu oficina.</small></div>
+          <div><b>💾 Tu avance se guarda</b><br><small>La partida se conserva en este navegador. También podés descargar un respaldo.</small></div>
+        </div>
+        <div class="welcome-actions">
+          <button class="ok" onclick="startOnboarding()">▶ Jugar ahora</button>
+          <button class="s" onclick="openSigModal(false)">✍️ Configurar firma (opcional)</button>
+        </div>
+      </div>
+      <div class="card"><b>Consejo:</b> no necesitás configurar nada para empezar. La firma es decorativa y podés agregarla cuando quieras.</div>
+    `;
+    return;
+  }
   $('#main').innerHTML = `
     <div class="card">
       <h2>Día ${S.day} en el Estudio</h2>
@@ -1610,10 +1779,15 @@ function renderDayIntro() {
     </div>
   `;
 }
+function startOnboarding(){
+  S.onboarded = true;
+  save();
+  renderDayIntro();
+}
+
 
 function startNewDay() {
   if (S.over) return fin();
-  if (!S.sigData && S.day === 1 && S.xp === 0) return openSigModal(true);
 
   S.clients = S.clients.map(normalizeClient);
   while (S.clients.length < 3) S.clients.push(makeClient());
@@ -1641,6 +1815,120 @@ function beginWork() {
   show();
 }
 
+/* ESCRITORIO ILUSTRADO: se redibuja con cada cliente y refleja tus mejoras */
+function deskScene(t) {
+  const pend = Math.max(0, Math.min(6, D.q.length - D.i - 1));
+  const folders = Array.from({ length: pend }, (_, i) =>
+    `<rect x="268" y="${206 - i * 5}" width="66" height="9" rx="1.5" fill="${['#c9a24b','#5b8db8','#b8605b','#6aa07a','#8c6bb1','#d08a3e'][i % 6]}" stroke="#000" stroke-opacity=".2"/>`).join('');
+  const printer = hasUp('imp')
+    ? `<rect x="578" y="190" width="74" height="26" rx="4" fill="#d9dde0" stroke="#9aa4aa"/><rect x="590" y="184" width="50" height="8" fill="#f4f4f0" stroke="#9aa4aa"/><rect x="596" y="206" width="38" height="3" fill="#6b747a"/>` : '';
+  const sign = hasUp('car')
+    ? `<rect x="560" y="34" width="150" height="34" rx="4" fill="#1d6b57"/><text x="635" y="56" font-size="12" font-weight="700" text-anchor="middle" fill="#fff" font-family="Georgia,serif">ESTUDIO CONTABLE</text>` : '';
+  return `<div class="scene" aria-hidden="true"><svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dsWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe8ec"/><stop offset="1" stop-color="#bccbd2"/></linearGradient>
+    <linearGradient id="dsWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98251"/><stop offset="1" stop-color="#8f5d34"/></linearGradient>
+  </defs>
+  <rect width="800" height="280" fill="url(#dsWall)"/>
+  <rect y="150" width="800" height="30" fill="#000" fill-opacity=".06"/>
+  <rect x="70" y="26" width="96" height="68" fill="#f6f1e2" stroke="#7a5a33" stroke-width="6"/>
+  <rect x="84" y="40" width="68" height="5" fill="#9a8f78"/><rect x="92" y="52" width="52" height="3" fill="#b9af98"/><rect x="92" y="60" width="52" height="3" fill="#b9af98"/><circle cx="118" cy="78" r="6" fill="#b87a10"/>
+  <circle cx="300" cy="62" r="30" fill="#fff" stroke="#3b3b3b" stroke-width="4"/><line x1="300" y1="62" x2="300" y2="42" stroke="#222" stroke-width="3"/><line x1="300" y1="62" x2="316" y2="68" stroke="#222" stroke-width="3"/><circle cx="300" cy="62" r="3" fill="#222"/>
+  ${sign}
+  <rect x="190" y="24" width="72" height="78" fill="#9fd3ec" stroke="#f2f4f5" stroke-width="6"/><path d="M190 63H262M226 24V102" stroke="#f2f4f5" stroke-width="4"/><path d="M198 32L222 58M234 38L256 62" stroke="#fff" stroke-opacity=".5" stroke-width="5"/>
+  <rect x="14" y="92" width="54" height="84" rx="3" fill="#7d8b93" stroke="#5c6970"/><path d="M14 120H68M14 148H68" stroke="#5c6970"/><rect x="34" y="104" width="14" height="4" fill="#d6dde1"/><rect x="34" y="132" width="14" height="4" fill="#d6dde1"/><rect x="34" y="160" width="14" height="4" fill="#d6dde1"/>
+  <rect x="740" y="96" width="50" height="6" fill="#7b5430"/><rect x="746" y="70" width="10" height="26" fill="#5b8db8"/><rect x="758" y="62" width="10" height="34" fill="#b8605b"/><rect x="770" y="74" width="10" height="22" fill="#c9a24b"/>
+  <g class="cl"><ellipse cx="400" cy="186" rx="74" ry="44" fill="#3f6f8f"/><text x="400" y="148" font-size="92" text-anchor="middle">${t.av}</text></g>
+  <polygon points="70,168 730,168 790,222 10,222" fill="url(#dsWood)"/>
+  <line x1="70" y1="168" x2="730" y2="168" stroke="#e4b987" stroke-width="3"/>
+  <path d="M60 186H740M45 200H755" stroke="#6b4422" stroke-opacity=".18" stroke-width="2" fill="none"/>
+  <rect x="10" y="222" width="780" height="58" fill="#6e4524"/>
+  <rect x="50" y="232" width="300" height="40" rx="4" fill="#7c4f2a" stroke="#4a2f17"/><circle cx="200" cy="252" r="5" fill="#d8b36a"/>
+  <rect x="450" y="232" width="300" height="40" rx="4" fill="#7c4f2a" stroke="#4a2f17"/><circle cx="600" cy="252" r="5" fill="#d8b36a"/>
+  <ellipse cx="150" cy="214" rx="78" ry="6" fill="#000" fill-opacity=".2"/>
+  <rect x="140" y="196" width="20" height="14" fill="#2b3035"/><rect x="92" y="132" width="116" height="68" rx="5" fill="#20272c" stroke="#3a444b" stroke-width="3"/>
+  <rect x="100" y="140" width="100" height="52" fill="#2f8aa8"/><rect x="108" y="150" width="54" height="4" fill="#d6f0f7"/><rect x="108" y="160" width="76" height="4" fill="#9fd4e4"/><rect x="108" y="170" width="64" height="4" fill="#9fd4e4"/><rect x="108" y="180" width="40" height="4" fill="#9fd4e4"/>
+  <rect x="92" y="208" width="112" height="8" rx="2" fill="#cfd6da" stroke="#9aa4aa"/>
+  <rect x="224" y="199" width="36" height="14" rx="3" fill="#25292d"/><rect x="224" y="193" width="36" height="7" rx="3.5" fill="#34393e"/>
+  ${folders}
+  <polygon points="362,214 442,214 434,194 370,194" fill="#fbfbf6" stroke="#b9b9ad"/><path d="M376 200H428M378 205H426M380 210H424" stroke="#9aa4aa" stroke-width="2"/>
+  <rect x="330" y="206" width="140" height="0" fill="none"/>
+  <rect x="465" y="196" width="14" height="14" rx="6" fill="#b3322f"/><rect x="468" y="182" width="8" height="16" rx="3" fill="#7a2220"/><rect x="460" y="208" width="26" height="7" rx="2" fill="#8a2421"/>
+  <rect x="512" y="194" width="38" height="22" rx="3" fill="#3a3f45"/><rect x="516" y="198" width="30" height="6" fill="#a9c9a1"/><path d="M518 208h4M526 208h4M534 208h4M542 208h4M518 212h4M526 212h4M534 212h4M542 212h4" stroke="#d0d4d8" stroke-width="3"/>
+  ${printer}
+  <rect x="685" y="190" width="24" height="26" rx="9" fill="#5f8a36"/><rect x="683" y="190" width="28" height="5" rx="2" fill="#8a5a2b"/><line x1="707" y1="176" x2="699" y2="192" stroke="#c0c4c8" stroke-width="3"/>
+  <path class="steam" d="M694 182q-5-8 0-14" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none"/><path class="steam" style="animation-delay:1.2s" d="M702 182q5-8 0-14" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none"/>
+  ${(hasStaff('pas') || hasStaff('aux') || hasStaff('jun')) ? '<text x="690" y="150" font-size="38" text-anchor="middle">🧑‍💻</text>' : ''}
+  <rect x="738" y="196" width="26" height="20" rx="3" fill="#a5623a"/><ellipse cx="742" cy="188" rx="9" ry="14" fill="#3f8a4f"/><ellipse cx="756" cy="186" rx="9" ry="16" fill="#4fa05f"/><ellipse cx="750" cy="182" rx="6" ry="14" fill="#357a44"/>
+  <rect x="340" y="216" width="120" height="0"/>
+  </svg><div class="wait">🪑 Sala de espera: ${D.q.slice(D.i + 1).map(x => x.av).join(' ') || 'vacía'}</div></div>`;
+}
+
+function stopPatienceTimer(){
+  if (patienceInterval) clearInterval(patienceInterval);
+  patienceInterval = null;
+}
+function playUiSound(kind='click'){
+  if (!soundEnabled) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctxAudio = new AudioCtx();
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    const tones = {click:520,success:740,error:180,warning:330};
+    osc.frequency.value = tones[kind] || 520;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(.0001,ctxAudio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.07,ctxAudio.currentTime+.015);
+    gain.gain.exponentialRampToValueAtTime(.0001,ctxAudio.currentTime+.16);
+    osc.connect(gain); gain.connect(ctxAudio.destination); osc.start(); osc.stop(ctxAudio.currentTime+.17);
+    osc.onended = () => ctxAudio.close();
+  } catch(e) {}
+}
+function updatePatienceDisplay(){
+  const t = D && D.q && D.q[D.i];
+  const bar = document.getElementById('patience-fill');
+  const label = document.getElementById('patience-time');
+  if (!t || !bar || !label || D.answered) return;
+  const left = Math.max(0,Math.ceil((D.patienceDeadline-Date.now())/1000));
+  const pct = Math.max(0,Math.min(100,left/PATIENCE_SECONDS*100));
+  bar.style.width = pct+'%';
+  bar.className = 'patience-fill'+(left<=25?' critical':left<=60?' warn':'');
+  label.textContent = left+' s';
+  if(left<=0) expireClientPatience();
+}
+function expireClientPatience(){
+  stopPatienceTimer();
+  if(!D || D.answered) return;
+  const t = D.q[D.i];
+  D.answered = true;
+  D.bad++;
+  S.rep = Math.max(0,S.rep-8);
+  const idx = S.clients.findIndex(c=>c.cid===t.cid);
+  let outcome = idx>=0 ? `${S.clients[idx].nm} perdió la confianza y dejó tu estudio.` : `${t.nm} se retiró y buscó otro estudio.`;
+  if(idx>=0) S.clients.splice(idx,1);
+  D.lastHtml = `<div class="fb n"><b>⏰ Se terminó la paciencia.</b> No llegaste a atender a tiempo. ${outcome}<br><small>La atención al cliente también forma parte de la gestión del estudio.</small></div><button onclick="nextClient()">Continuar con el siguiente cliente</button>`;
+  save(); renderHeader();
+  const fb=document.getElementById('fb'); if(fb) fb.innerHTML=D.lastHtml;
+  const go=document.getElementById('go'); if(go) go.disabled=true;
+  t.f.forEach((f,i)=>{const field=document.getElementById('f'+i);if(field)field.disabled=true;});
+  playUiSound('warning');
+}
+function startPatienceTimer(){
+  stopPatienceTimer();
+  if(!D || D.answered) return;
+  if(!D.patienceDeadline) D.patienceDeadline=Date.now()+PATIENCE_SECONDS*1000;
+  updatePatienceDisplay();
+  patienceInterval=setInterval(updatePatienceDisplay,1000);
+}
+function toggleSound(){
+  soundEnabled=!soundEnabled;
+  const b=document.getElementById('sound-toggle');
+  if(b) b.textContent=soundEnabled?'🔊 Sonido activado':'🔇 Sonido desactivado';
+  if(soundEnabled) playUiSound('click');
+}
+
 function show() {
   const t = D.q[D.i];
   const regBadge = t.reg === 'Monotributista'
@@ -1661,16 +1949,21 @@ function show() {
 
   $('#main').innerHTML = `
     <div class="card">
-      <div style="display:flex;justify-content:space-between;color:var(--mut);font-size:.85em;margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:.85em;margin-bottom:6px;flex-wrap:wrap">
         <span>Cliente ${D.i + 1} de ${D.q.length}</span>
         <span>Honorario estimado: ${M(t.fee * feeMult())}</span>
+        <button id="sound-toggle" class="s sound-toggle" onclick="toggleSound()">${soundEnabled ? '🔊 Sonido activado' : '🔇 Sonido desactivado'}</button>
       </div>
+      <div class="patience"><div class="patience-top"><b>⏳ Paciencia del cliente</b><span id="patience-time">150 s</span></div><div class="patience-track"><div id="patience-fill" class="patience-fill"></div></div><small>Si espera demasiado, puede retirarse y afectar la reputación del estudio.</small></div>
+      ${S.day===1 && D.i===0 ? `<div class="tutorial-tip"><b>Primer paso:</b> leé el pedido del cliente, identificá qué tipo de contribuyente es y revisá los datos antes de responder. Completá los campos y tocá <b>Resolver y entregar</b>. El reloj es una presión de juego, no representa un plazo legal real.</div>` : ''}
+      ${deskScene(t)}
       <div class="desk">
         <div class="av">${t.av}</div>
         <div class="say">
           <div class="client-meta">
             <b>${t.nm}</b> ${personBadge} ${regBadge} <span class="badge">${t.actName}</span>
             <span class="badge">IIBB: ${t.iibbRegime || 'A revisar'}</span>
+            ${t.storylineStage > 0 ? `<span class="badge">Seguimiento · Etapa ${t.storylineStage + 1}</span>` : ''}
           </div>
           "${t.say}"
         </div>
@@ -1684,6 +1977,7 @@ function show() {
     </div>
   `;
 
+  if (!D.answered) startPatienceTimer();
   if (D.draft && !D.answered) {
     t.f.forEach((f, i) => {
       const field = $('#f' + i);
@@ -1720,6 +2014,7 @@ function stampDocument() {
 }
 
 function deliver() {
+  stopPatienceTimer();
   const t = D.q[D.i];
   for (let i = 0; i < t.f.length; i++) {
     if ($('#f' + i).value === '') {
@@ -1743,6 +2038,7 @@ function deliver() {
   const existingIdx = S.clients.findIndex(c => c.cid === t.cid);
 
   if (ok) {
+    playUiSound('success');
     const fee = Math.round(t.fee * feeMult());
     S.cash += fee;
     D.fees += fee;
@@ -1757,6 +2053,7 @@ function deliver() {
 
     if (existingIdx !== -1) {
       S.clients[existingIdx].sat = Math.min(100, S.clients[existingIdx].sat + 15);
+      updateClientStory(S.clients[existingIdx], t);
       const recruitChance = hasUp('car') ? 0.55 : 0.35;
       if (S.clients.length < 12 && Math.random() < recruitChance) {
         const nuevo = makeClient();
@@ -1764,18 +2061,32 @@ function deliver() {
         churnMsg = `<div class="churn-alert gain">🤝 ¡${t.nm} quedó muy conforme y te recomendó un nuevo cliente fijo: <b>${nuevo.nm}</b> (${nuevo.reg})!</div>`;
       }
     } else {
+      const esSociedad = !!t.societyFormation;
+      const formaElegida = esSociedad ? t.f[0].a : t.formaJuridica;
+      const nombreCliente = esSociedad ? `${t.societyName} ${formaElegida}` : t.nm;
       const nuevoFijo = normalizeClient({
-        cid: t.cid, av: t.av, nm: t.nm, tipoPersona: t.tipoPersona,
-        formaJuridica: t.formaJuridica, reg: t.reg, cat: t.cat,
-        iibbRegime: t.iibbRegime, jurisdicciones: t.jurisdicciones,
-        actId: t.actId || ACTIVIDADES.find(a => a.n === t.actName)?.id || 'com', sat: 100
+        cid: t.cid, av: esSociedad ? '🏢' : t.av, nm: nombreCliente,
+        tipoPersona: esSociedad ? 'juridica' : t.tipoPersona,
+        formaJuridica: esSociedad ? formaElegida : t.formaJuridica,
+        reg: esSociedad ? 'Responsable Inscripto' : t.reg, cat: esSociedad ? null : t.cat,
+        iibbRegime: 'Contribuyente local ARBA', jurisdicciones: 1,
+        actId: t.actId || ACTIVIDADES.find(a => a.n === t.actName)?.id || 'com', sat: 100,
+        historiaTipo: esSociedad ? 'sociedad_constituida' : (t.storylineType || (t.reg === 'Monotributista' ? 'mono_crecimiento' : 'pyme_expansion')),
+        etapa: 0, visitas: 0, historial: []
       });
+      updateClientStory(nuevoFijo, t);
       S.clients.push(nuevoFijo);
-      churnMsg = `<div class="churn-alert gain">✨ ¡Excelente atención! <b>${t.nm}</b> (${t.reg}) se sumó como cliente fijo de tu estudio.</div>`;
+      const resumenEstatuto = esSociedad
+        ? `<div class="card" style="margin-top:8px"><h4>📄 Borrador de estatuto · ${nombreCliente}</h4><ul>${t.f.map(f => `<li><b>${f.l}:</b> ${f.a}</li>`).join('')}</ul><p><b>Capital estimado informado:</b> ${M(t.societyCapital)}. <small>Faltan completar y verificar datos de socios, domicilio legal, objeto específico, distribución de cuotas/acciones, integración, autoridades, fiscalización si corresponde y demás cláusulas exigibles para el tipo y jurisdicción.</small></p></div>`
+        : '';
+      churnMsg = esSociedad
+        ? `<div class="churn-alert gain">🏢 ¡Los socios aprobaron el borrador de trabajo! <b>${nombreCliente}</b> inicia el proceso de constitución y queda como cliente del estudio. La inscripción registral todavía no se considera realizada.</div>${resumenEstatuto}`
+        : `<div class="churn-alert gain">✨ ¡Excelente atención! <b>${t.nm}</b> (${t.reg}) se sumó como cliente fijo de tu estudio.</div>`;
     }
 
     m = `<div class="fb"><b>¡Trámite correcto!</b> Cobraste <b>${M(fee)}</b> de honorarios. ${t.ex}${churnMsg}</div>`;
   } else {
+    playUiSound('error');
     D.bad++;
     S.rep = Math.max(0, S.rep - t.pen);
     S.xp += 3;
@@ -1804,6 +2115,8 @@ function deliver() {
 }
 
 function nextClient() {
+  stopPatienceTimer();
+  D.patienceDeadline = null;
   D.i++;
   D.answered = false;
   D.lastHtml = '';
