@@ -264,15 +264,12 @@ details{margin:8px 0}summary{cursor:pointer;font-weight:600}
 /* ==========================================================================
    CONFIGURACIÓN EDITABLE (ESCALAS ARCA, ALÍCUOTAS POR ACTIVIDAD Y LINKS)
    ========================================================================== */
-// Topes de ingresos brutos publicados por ARCA, vigentes desde el 01/08/2026.
-// Importes expresados en millones de pesos. Revisar la escala oficial al cambiar de semestre.
 const TOP = [
   ['A', 12.00941045], ['B', 17.59518274], ['C', 24.67049431], ['D', 30.62865143],
   ['E', 36.02823133], ['F', 45.15165941], ['G', 53.99579887], ['H', 81.92466037],
   ['I', 91.69976190], ['J', 105.01251920], ['K', 126.61083875]
 ];
 const TOP_EFFECTIVE_DATE = '01/08/2026';
-// Parámetros por categoría: superficie (m²), energía anual (kWh) y alquiler anual (ARS).
 const MONO_PARAMS = [
   ['A',30,3330,2792886.15], ['B',45,5000,2792886.15], ['C',60,6700,3816944.41],
   ['D',85,10000,3816944.41], ['E',110,13000,4841002.66], ['F',150,16500,4841002.66],
@@ -301,7 +298,6 @@ const IIBB_RATES = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0];
 
 const LINKS = {
   estudio: 'https://wa.me/5492281590674?text=Hola%20Jerem%C3%ADas,%20vengo%20del%20Simulador%20de%20Contador%20y%20queria%20hacerte%20una%20consulta',
-  sistema: 'https://librodegestion.com.ar',
   matecito: '', // Pegá acá tu link de Matecito cuando te lo validen (ej: 'https://matecito.co/tuusuario')
   arcaMono: 'https://www.arca.gob.ar/monotributo/categorias.asp',
   arcaIVA: 'https://www.arca.gob.ar/iva/iva-simple/confeccion-declaracion.asp',
@@ -679,7 +675,6 @@ function fresh() {
     over: '', profName: 'J. Díaz', mat: 'Matrícula simulada', sigData: '', clients: [], history: []
   };
   S = state;
-  // Cartera inicial: personas humanas en ambos regímenes y una persona jurídica.
   S.clients.push(makeClient('Monotributista', 'humana'));
   S.clients.push(makeClient('Responsable Inscripto', 'humana'));
   S.clients.push(makeClient('Monotributista', 'humana'));
@@ -740,7 +735,6 @@ function applySaveData(raw) {
     .map(m => Number(m[1]));
   if (knownIds.length) nextClientId = Math.max(nextClientId, Math.max(...knownIds) + 1);
 
-  // Migración de colas antiguas: una empresa con CUIT de persona jurídica nunca queda como Monotributista.
   if (D && Array.isArray(D.q)) {
     D.q = D.q.map(t => {
       const inferred = inferPersonaType({nm:t.nm, tipoPersona:t.tipoPersona, formaJuridica:t.formaJuridica});
@@ -776,7 +770,7 @@ function load() {
     }
     if (raw && raw.S) {
       applySaveData(raw);
-      save(); // migra el formato anterior al formato nuevo
+      save();
       return;
     }
   } catch (e) {
@@ -1012,7 +1006,7 @@ function initCanvas() {
   window.addEventListener('mouseup', up);
   c.addEventListener('touchstart', down, { passive: false });
   c.addEventListener('touchmove', move, { passive: false });
-  c.addEventListener('touchend', up);
+  window.addEventListener('touchend', up);
 }
 
 function clearCanvas() {
@@ -1045,7 +1039,6 @@ function casePortalIva(client) {
   const df = Math.round(V * (rate / 100));
   const cf = Math.round(C * (rate / 100));
 
-  // 1er párrafo: Saldo Técnico (DF - CF - Saldo a favor técnico anterior)
   const diffTec = df - cf - saf;
   const tecTipo = diffTec > 0
     ? 'A favor de ARCA (a cubrir con pagos a cuenta o pagar)'
@@ -1055,7 +1048,6 @@ function casePortalIva(client) {
   const tecMonto = Math.abs(diffTec);
   const stFisco = Math.max(0, diffTec);
 
-  // 2do párrafo: Saldo de Libre Disponibilidad (SLD) o Saldo a pagar a ARCA
   const totalPagos = retPerc + pagosCuenta;
   const diffFinal = stFisco - totalPagos;
   const finalTipo = diffFinal > 0
@@ -1089,7 +1081,7 @@ function casePortalIva(client) {
 
   return {
     k: 'IVA Simple · Portal IVA y declaración jurada F.2051',
-    fee: 10500, pen: 7,
+    fee: 12075, pen: 7,
     cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
     say: 'Te traje los comprobantes del mes. Necesito validar las compras y ventas, determinar el Saldo Técnico y el Saldo de Libre Disponibilidad o a pagar, y presentar IVA Simple (F.2051).',
     html: `<div class="doc-paper">
@@ -1125,7 +1117,7 @@ function caseIibb(client) {
   const act = getAct(client.actId);
   const ingresos = R(30, 120) * 10000;
   const retPer = Math.random() < 0.65 ? R(1, 5) * 3000 : 0;
-  const rate = act.iibb; // Alícuota didáctica, no es una alícuota oficial por actividad.
+  const rate = act.iibb;
   const cm = client.iibbRegime === 'Convenio Multilateral';
   const coef = cm ? 0.62 : 1;
   const baseJurisdiccion = Math.round(ingresos * coef);
@@ -1265,7 +1257,7 @@ function caseMonoControl(client) {
   let alquiler = Math.round(currentParam[3] * 0.7);
   let precioUnitario = act.tipo === 'bienes' ? Math.round(MAX_UNIT_PRICE_GOODS * 0.65) : null;
   let importoReventa = false, actividades = R(1,3), unidades = R(1,3);
-  const superficieAplica = Math.random() >= 0.25; // Excepción general para localidades de hasta 40.000 habitantes.
+  const superficieAplica = Math.random() >= 0.25;
   let motivoExclusion = '';
   const scenario = R(0,4);
 
@@ -1381,7 +1373,6 @@ function caseAsiento(client) {
 
 function caseClasif(client) {
   const act = getAct(client.actId);
-  // Una cuenta aleatoria de cada grupo para practicar todo el plan de cuentas.
   const c = SH(TY.map((_, group) => P(CL.filter(x => x[1] === group))));
   return {
     k: 'Clasificación en el Plan de Cuentas',
@@ -1491,7 +1482,6 @@ function caseEtica(client) {
   };
 }
 
-
 function caseEmitirFactura(client) {
   const act = getAct(client.actId);
   const emisorEsRI = client.reg === 'Responsable Inscripto';
@@ -1555,7 +1545,6 @@ function casePuntoEquilibrio(client) {
   const units = R(40, 180);
   const cfTotal = margen * units;
 
-  // Desglose de costos fijos para que el jugador los sume
   const cfAlq = Math.round(cfTotal * 0.5 / 1000) * 1000;
   const cfServ = Math.round(cfTotal * 0.2 / 1000) * 1000;
   const cfOtros = cfTotal - cfAlq - cfServ;
@@ -1663,40 +1652,107 @@ function caseEntrevistaInicial(client) {
   };
 }
 
+/* ===== ESTATUTO VARIADO, ASIENTOS AVANZADOS E INSPECCIONES ===== */
+const ACC2 = ACC.concat(['IVA Crédito Fiscal', 'IVA a pagar', 'Amortización acumulada', 'Anticipos de clientes']);
+const ESTATUTO_BANCO = [
+  ['SRL SAS SA', 'Aportes al capital', 'Aportes de los socios, detallando dinero y/o bienes y su valuación', ['Ingresos futuros todavía no comprometidos', 'Préstamos personales sin documentar como aporte'], 'El capital se integra con aportes de los socios, en dinero o en bienes valuados.'],
+  ['SRL', 'Capital de una SRL', 'Se divide en cuotas: al menos 25% de los aportes en dinero al constituir y el saldo dentro de 2 años', ['Se divide en acciones y se integra el 100% al constituir', 'No requiere integración inicial'], 'En la SRL el capital se divide en cuotas y los aportes en dinero se integran al menos 25% al constituir, con el saldo dentro de 2 años.'],
+  ['SAS', 'Capital de una SAS', 'Al menos dos salarios mínimos, vitales y móviles, con 25% en dinero y el saldo en 2 años', ['No tiene capital mínimo', 'Un mínimo igual al de una SA, integrado al 100%'], 'Ley 27.349: el capital no puede ser inferior a dos salarios mínimos, con 25% integrado en dinero y el saldo en 2 años.'],
+  ['SA', 'Capital de una SA', 'Un mínimo fijado por la normativa, dividido en acciones y suscripto en su totalidad', ['Sin mínimo y dividido en cuotas', 'Sin acciones, con participaciones libres'], 'La SA tiene un capital mínimo fijado por la normativa vigente y dividido en acciones.'],
+  ['SRL', 'Administración de una SRL', 'Uno o más gerentes, socios o no, designados en el contrato o por los socios', ['Un directorio obligatorio de 3 miembros', 'Sin ningún administrador'], 'La SRL se administra con uno o más gerentes (art. 157 de la Ley General de Sociedades).'],
+  ['SAS', 'Administración de una SAS', 'Al menos un administrador titular y uno suplente', ['Un directorio de 3 miembros', 'No necesita administradores'], 'Ley 27.349: la SAS tiene al menos un administrador titular y uno suplente.'],
+  ['SA', 'Administración de una SA', 'Un directorio de uno o más directores elegidos por la asamblea', ['Un gerente designado por el banco', 'Sin órgano de administración'], 'La SA se administra por un directorio.'],
+  ['SRL SA', 'Objeto social', 'Actividades concretas, lícitas y determinadas', ['“Cualquier negocio”, sin precisión', 'El objeto de otra empresa, copiado sin revisar'], 'El objeto social debe ser preciso y determinado (art. 11 de la Ley General de Sociedades).'],
+  ['SAS', 'Objeto social de una SAS', 'Puede incluir varias actividades lícitas, sin exigir conexidad entre sí', ['Admite una única actividad', 'Debe limitarse a una sola rama comercial'], 'La SAS admite un objeto plural, sin necesidad de conexidad (Ley 27.349).'],
+  ['SRL SAS SA', 'Responsabilidad de los socios', 'Limitada a la integración de las cuotas o acciones suscriptas', ['Ilimitada y solidaria siempre', 'Recae solo sobre el administrador'], 'En SRL, SAS y SA los socios responden hasta la integración de lo suscripto, salvo excepciones legales.'],
+  ['SRL SAS SA', 'Cierre del ejercicio', 'El estatuto fija una fecha de cierre anual', ['No hace falta definirla', 'Se decide recién al armar el balance'], 'El estatuto fija la fecha de cierre del ejercicio económico.'],
+  ['SRL SAS SA', 'Aportes en bienes', 'Se describen y se valúan con un criterio explícito', ['Se aportan sin valor, a conveniencia de cada socio', 'Se valúan recién en el primer balance'], 'Los aportes en bienes se describen y se valúan al constituir.'],
+  ['SRL SAS SA', 'Plazo de duración', 'Un plazo determinado fijado en el estatuto', ['No se menciona el plazo', 'Dura solo hasta el primer balance'], 'El estatuto fija el plazo de duración de la sociedad.']
+];
+const FORMA_EX = { SRL: 'SRL: de 2 a 50 socios y capital en cuotas.', SAS: 'SAS: puede ser unipersonal (Ley 27.349).', SA: 'SA: es la forma pensada para la oferta pública de acciones.' };
+
 function caseConstitucionSociedad(client) {
   const act = getAct(client.actId);
-  const nombre = P(['Horizonte Comercial','Pampa Servicios','Impulso Digital','Del Centro Distribuciones','Raíces Productivas']);
-  const forma = P(['SRL','SAS','SA']);
-  const capital = R(8,25)*100000;
+  const nombre = P(['Horizonte Comercial', 'Pampa Servicios', 'Impulso Digital', 'Del Centro Distribuciones', 'Raíces Productivas', 'Rumbo Logístico', 'Costa Gastronomía', 'Taller Norte', 'Verde Soluciones']);
+  const forma = P(['SRL', 'SAS', 'SA']);
+  const capital = R(8, 25) * 100000;
+  const n = forma === 'SAS' ? 1 : R(2, 6);
+  const perfil = {
+    SRL: `Somos ${n} socios y queremos una sociedad cerrada, con el capital dividido en cuotas.`,
+    SAS: 'Quiero arrancar yo solo, limitar mi responsabilidad y tener un trámite ágil.',
+    SA: `Somos ${n} socios y queremos prever hacer oferta pública de acciones en el futuro.`
+  }[forma];
+  const preg = SH(ESTATUTO_BANCO.filter(b => b[0].split(' ').includes(forma))).slice(0, 4);
+  const den = `${nombre} ${forma}`;
   return {
-    k:'Constitución de sociedad · Borrador de estatuto', fee:12500, pen:18, signable:true,
-    cid:client.cid, av:'🤝', nm:`${client.nm} y su socio`, reg:'Proyecto societario', cat:null, actName:act.n,
-    tipoPersona:'humana', formaJuridica:'', societyFormation:true, societyName:nombre,
-    say:`Hola, con mi socio queremos formalizar el negocio. Pensamos llamarlo “${nombre}” y necesitamos que nos orienten para constituir una sociedad. No sabemos qué poner en el estatuto.`,
-    html:`<div class="doc-paper" id="doc-to-sign">
+    k: 'Constitución de sociedad · Borrador de estatuto', fee: 14375, pen: 18, signable: true,
+    cid: client.cid, av: '🤝', nm: n === 1 ? client.nm : `${client.nm} y ${n === 2 ? 'su socio' : 'sus socios'}`, reg: 'Proyecto societario', cat: null, actName: act.n,
+    tipoPersona: 'humana', formaJuridica: '', societyFormation: true, societyName: nombre,
+    say: `Hola, queremos formalizar el negocio y llamarlo “${nombre}”. ${perfil} ¿Cómo armamos el estatuto?`,
+    html: `<div class="doc-paper" id="doc-to-sign">
       <div class="doc-header"><span>BORRADOR DE ESTATUTO SOCIETARIO</span><span>Proyecto: ${nombre}</span></div>
-      <p><b>Reunión con los futuros socios.</b> Actividad propuesta: ${act.n}. Capital inicial estimado: ${M(capital)}. Prepará un borrador didáctico del estatuto. Elegí la forma societaria, denominación, capital, administración y plazo.</p>
-      <p class="notice">El estatuto real requiere revisión profesional, disponibilidad de denominación, cumplimiento de la Ley General de Sociedades y requisitos del registro competente. La SAS tiene normativa y trámite específicos según jurisdicción.</p>
+      <p><b>Reunión con los futuros socios.</b> Actividad propuesta: ${act.n}. Capital inicial estimado: ${M(capital)}. Prepará un borrador didáctico: elegí la forma societaria que se ajusta al perfil y resolvé los puntos que exige ese tipo.</p>
+      <p class="notice">El estatuto real requiere revisión profesional, verificar la disponibilidad de la denominación y cumplir la Ley General de Sociedades y los requisitos del registro competente. La SAS tiene normativa específica (Ley 27.349).</p>
       <div id="stamp-slot"></div>
     </div>`,
-    f:[
-      {l:'Forma jurídica elegida para este caso práctico',o:['SRL','SAS','SA'],a:forma},
-      {l:'Denominación social propuesta',o:[nombre,'La empresa del socio','Nombre comercial sin tipo societario'],a:nombre},
-      {l:'Capital social que se incorpora al borrador',o:[M(capital),M(capital*2),M(capital/2)],a:M(capital)},
-      {l:'¿Cómo se integra el capital?',o:['Aportes de los socios, detallando dinero y/o bienes y su valuación','Ingresos futuros todavía no comprometidos','Préstamos personales sin documentar como aportes'],a:'Aportes de los socios, detallando dinero y/o bienes y su valuación'},
-      {l:'Administración y representación',o:['Designar gerente(s) o administrador(es) según el tipo societario y el estatuto','Dejar la administración sin responsables','Permitir que cualquier tercero represente sin autorización'],a:'Designar gerente(s) o administrador(es) según el tipo societario y el estatuto'},
-      {l:'Contenido esencial del objeto social',o:['Describir actividades concretas, lícitas y suficientemente determinadas','Escribir “hacer cualquier negocio” sin precisión','Copiar el objeto de otra empresa'],a:'Describir actividades concretas, lícitas y suficientemente determinadas'}
+    f: [
+      { l: 'Forma jurídica adecuada para este perfil', o: ['SRL', 'SAS', 'SA'], a: forma },
+      { l: 'Denominación social propuesta', o: SH([den, nombre, 'La empresa del socio']), a: den },
+      ...preg.map(b => ({ l: b[1], o: SH([b[2], ...b[3]]), a: b[2] }))
     ],
-    ex:`El borrador debe identificar a los socios, denominación, domicilio, objeto, capital y aportes, plazo, administración, representación y reglas de funcionamiento. La forma SRL/SA/SAS cambia requisitos y órganos. El caso no reemplaza el instrumento ni la inscripción real.`,
-    h:'No existe un estatuto único para todas las sociedades: definí forma, socios, aportes, objeto, domicilio, duración y administración conforme al tipo elegido.',
-    societyCapital:capital
+    ex: `${FORMA_EX[forma]} ` + preg.map(b => b[4]).join(' ') + ' Cada tipo societario exige un estatuto distinto.',
+    h: 'Primero definí el tipo según cuántos socios hay y qué buscan. Después aplicá las reglas propias de ese tipo.',
+    societyCapital: capital
+  };
+}
+
+function caseAsientoAvanzado(client) {
+  const act = getAct(client.actId);
+  const neto = R(2, 20) * 10000, iva = neto * 0.21, tot = neto + iva;
+  const D = R(3, 9) * 10000, C = R(1, 2) * 10000;
+  const ops = [
+    { t: `Compra de mercaderías por ${M(neto)} más IVA 21%, a pagar a 30 días.`, f: [['Cuenta al Debe (el bien comprado)', ACC2, 'Mercaderías'], ['Importe del IVA Crédito Fiscal ($)', null, iva], ['Cuenta al Haber (la deuda)', ACC2, 'Proveedores'], ['Importe a acreditar en esa cuenta ($)', null, tot]], x: `Mercaderías ${M(neto)} e IVA Crédito Fiscal ${M(iva)} al Debe. Proveedores ${M(tot)} al Haber.` },
+    { t: `Venta de mercaderías por ${M(neto)} más IVA 21%, cobrada en efectivo.`, f: [['Cuenta al Debe', ACC2, 'Caja'], ['Importe al Debe ($)', null, tot], ['Cuenta de ingreso al Haber', ACC2, 'Ventas'], ['Importe del IVA Débito Fiscal ($)', null, iva]], x: `Caja ${M(tot)} al Debe. Ventas ${M(neto)} e IVA Débito Fiscal ${M(iva)} al Haber. El IVA cobrado no es ingreso propio: es una deuda con el fisco.` },
+    { t: `Se devengan los sueldos del mes por ${M(neto)}, todavía sin pagar.`, f: [['Cuenta al Debe', ACC2, 'Sueldos y jornales'], ['Cuenta al Haber', ACC2, 'Sueldos a pagar']], x: 'El gasto se reconoce al devengarse (Debe) y queda una deuda con el personal (Haber).' },
+    { t: `Amortización del año de un rodado: ${M(neto / 2)}.`, f: [['Cuenta al Debe (gasto)', ACC2, 'Amortizaciones'], ['Cuenta al Haber', ACC2, 'Amortización acumulada']], x: 'La amortización es un gasto (Debe) que se acumula en una cuenta regularizadora del Activo (Haber).' },
+    { t: `Liquidación de IVA del mes: débito fiscal ${M(D)} y crédito fiscal ${M(C)}.`, f: [['Cuenta al Debe', ACC2, 'IVA Débito Fiscal'], ['Cuenta al Haber (el saldo)', ACC2, 'IVA a pagar'], ['Importe del IVA a pagar ($)', null, D - C]], x: `Se cancela el débito (Debe) contra el crédito (Haber) y la diferencia ${M(D - C)} queda como IVA a pagar.` },
+    { t: `Un cliente adelanta ${M(neto)} en efectivo por un trabajo que todavía no se hizo.`, f: [['Cuenta al Debe', ACC2, 'Caja'], ['Cuenta al Haber', ACC2, 'Anticipos de clientes']], x: 'Entra dinero (Caja, Debe) y nace la obligación de cumplir (Anticipos de clientes, Pasivo, Haber). Todavía no es un ingreso.' }
+  ];
+  const o = P(ops);
+  return {
+    k: 'Asiento contable · Operación con varios movimientos', fee: 8500, pen: 5,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    say: 'Necesito que me registres esta operación completa en el libro diario.',
+    html: `<div class="doc-paper"><div class="doc-header"><span>MINUTA CONTABLE</span><span>Libro Diario</span></div><p><b>Operación:</b> ${o.t}</p></div>`,
+    f: o.f.map(x => ({ l: x[0], o: x[1], a: x[2] })),
+    ex: o.x,
+    h: 'Activo y Gastos aumentan por el Debe. Pasivo, Patrimonio Neto e Ingresos aumentan por el Haber. El total del Debe iguala al del Haber.'
+  };
+}
+
+function caseInspeccion(client) {
+  const act = getAct(client.actId);
+  const esc = [
+    { h: 'NOTIFICACIÓN · ARCA', s: 'Domicilio Fiscal Electrónico', say: 'Me llegó esta notificación y no sé qué significa.', p: 'Se detectaron diferencias entre las ventas declaradas y las facturas emitidas. El plazo para presentar descargos vence en 10 días hábiles.', r: 'Analizarlo con el cliente y responder dentro del plazo con documentación respaldatoria', w: ['Esperar a ver si el sistema se olvida del tema', 'Emitir facturas atrasadas para tapar la diferencia'], x: 'Las notificaciones electrónicas son válidas y corren plazos: hay que responder a tiempo y con documentación real. Fabricar comprobantes agrava el problema.' },
+    { h: 'ACTA DE INSPECCIÓN', s: 'Verificación en el local', say: 'Vino un inspector al local y me pidió los comprobantes de compra de la mercadería.', p: 'El inspector solicita las facturas de compra de la mercadería exhibida y labra un acta de lo constatado.', r: 'Verificar la identificación del inspector, entregar la documentación requerida y dejar constancia de lo entregado', w: ['Negarse a mostrar cualquier papel', 'Firmar el acta sin leerla'], x: 'Se colabora con el control, pero verificando la identificación del inspector y sabiendo qué se firma y qué se entrega.' },
+    { h: 'INTIMACIÓN · ARBA', s: 'Ingresos Brutos', say: 'Me intimaron por Ingresos Brutos y yo creía estar al día.', p: 'No se presentaron las declaraciones juradas de tres anticipos mensuales. Se intima a regularizar la situación.', r: 'Presentar las declaraciones juradas omitidas y pagar el impuesto con sus intereses', w: ['Ignorarla porque los montos son chicos', 'Dar de baja la inscripción del cliente sin avisarle'], x: 'La omisión de declaraciones juradas genera intereses y multas. Regularizar cuanto antes reduce el costo.' },
+    { h: 'ACTA DE VERIFICACIÓN', s: 'Facturación en el comercio', say: 'Un inspector dice que no le di factura a un cliente. Era una venta chica.', p: 'Durante la verificación se constata una venta sin entrega del comprobante correspondiente.', r: 'Emitir y entregar siempre el comprobante: la omisión puede derivar en multa y hasta clausura', w: ['Emitirlo solo cuando el cliente lo pide', 'Entregarlo recién al día siguiente'], x: 'La obligación de facturar y entregar el comprobante es permanente. Su incumplimiento puede sancionarse con multa y clausura (Ley 11.683).' }
+  ];
+  const e = P(esc);
+  return {
+    k: 'Inspección y notificaciones del fisco', fee: 9500, pen: 10,
+    cid: client.cid, av: client.av, nm: client.nm, reg: client.reg, cat: client.cat, actName: act.n,
+    say: e.say,
+    html: `<div class="doc-paper"><div class="doc-header"><span>${e.h}</span><span>${e.s}</span></div><p>${e.p}</p></div>`,
+    f: [{ l: '¿Qué hacés?', o: SH([e.r, ...e.w]), a: e.r }],
+    ex: e.x,
+    h: 'Respondé en plazo, con documentación real, y sin inventar comprobantes.'
   };
 }
 
 function buildCaseForClient(client) {
   normalizeClient(client);
   let result;
-  // La primera atención de un cliente nuevo prioriza diagnóstico; algunos llegan con un proyecto societario.
   if (client.isWalkIn && !client.visitas && Math.random() < 0.14) result = caseConstitucionSociedad(client);
   else if (client.isWalkIn && !client.visitas && Math.random() < 0.72) result = caseEntrevistaInicial(client);
   else if (client.historiaTipo === 'mono_crecimiento' && client.tipoPersona === 'humana' && client.reg === 'Monotributista') {
@@ -1710,14 +1766,14 @@ function buildCaseForClient(client) {
     else if (client.etapa === 1) result = P([casePuntoEquilibrio, caseSueldos])(client);
     else if (client.etapa === 2) result = P([caseCertif, caseBalance])(client);
     else {
-      const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio];
+      const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseAsientoAvanzado, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseInspeccion];
       if (esBienes) generators.push(caseCmv);
       result = P(generators)(client);
     }
   } else if (client.reg === 'Monotributista' && client.tipoPersona === 'humana') {
-    result = P([caseEmitirFactura, caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica])(client);
+    result = P([caseEmitirFactura, caseMonoRecat, caseMonoControl, caseIibb, caseCertif, caseClasif, caseEtica, caseInspeccion])(client);
   } else {
-    const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio];
+    const generators = [casePortalIva, caseEmitirFactura, caseIibb, caseAsiento, caseAsientoAvanzado, caseSueldos, caseBalance, caseCertif, caseEtica, casePuntoEquilibrio, caseInspeccion];
     if (getAct(client.actId).tipo === 'bienes') generators.push(caseCmv);
     result = P(generators)(client);
   }
@@ -1775,7 +1831,7 @@ function resumeGame() {
   } else if (phase === 'close') {
     renderCloseScreen();
   } else if (phase === 'intro' && D && Array.isArray(D.q) && D.q.length) {
-    renderDayIntro(); // reanuda el mismo día y conserva clientes/cola generados
+    renderDayIntro();
   } else {
     startNewDay();
   }
@@ -1822,7 +1878,6 @@ function startOnboarding(){
   beginWork();
 }
 
-
 function startNewDay() {
   if (S.over) return fin();
 
@@ -1852,7 +1907,6 @@ function beginWork() {
   show();
 }
 
-/* ESCRITORIO ILUSTRADO: se redibuja con cada cliente y refleja tus mejoras */
 function deskScene(t) {
   const pend = Math.max(0, Math.min(6, D.q.length - D.i - 1));
   const folders = Array.from({ length: pend }, (_, i) =>
